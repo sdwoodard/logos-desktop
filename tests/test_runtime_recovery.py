@@ -782,6 +782,9 @@ finally:
                 "Repair the missing display before launch", "display-unavailable")),
               self.assertRaisesRegex(maintenance.MaintenanceError, "Repair.*display")):
             service.check_online_prerequisites()
+        with patch.object(recovery.runtime_boundary, "inspect", side_effect=recovery.runtime_boundary.Unavailable(
+                "Repair the missing display before launch", "display-unavailable")):
+            self.assert_alternate_launch_refused(service, "Repair.*display")
         self.fresh_complete_return(service, original)
         self.assertEqual(Path(app.conf._raw.wine_binary), target.path)
         service.rebind_restored(app)
@@ -1291,6 +1294,31 @@ print(json.dumps({'retired': first, 'remaining_verified': second}))
         journal["inspection"] = {"id": inspection_id, "sha256": artifacts.regular_hash(directory / "inspection.json")}
         service.phase(journal, "returned", result="succeeded", reason="offline-inspection-complete")
         return service, directory, facts
+
+    def assert_alternate_launch_refused(self, service, reason):
+        from logos_desktop import main
+        from logos_desktop.cli import CLI
+
+        app = self.app_fixture(service)
+        config = app.conf._overrides
+        config.app_run_as_root_permitted = True
+        config.wine_args = [app.conf.logos_exe_windows_path, "logos4:synthetic-test"]
+        with (patch("logos_desktop.config.Config", return_value=app.conf),
+              patch.object(wine, "_wine_invocation", side_effect=AssertionError("URL reached Wine")),
+              patch.object(wine, "run_wine_process", side_effect=AssertionError("CLI reached Wine"))):
+            for name, launch in (("url", lambda: main.run_url_request(config)),
+                                 ("wine", lambda: CLI.wine(app)), ("winetricks", lambda: CLI.winetricks(app))):
+                with self.subTest(route=name), self.assertRaisesRegex(maintenance.MaintenanceError, reason):
+                    launch()
+
+    def test_resumed_alternate_launch_routes_refuse_corrupt_point(self):
+        service, _, facts = self.resume_fixture("resumed-launch-check")
+        with (patch.object(recovery.runtime_boundary, "inspect", return_value=object()),
+              patch.object(recovery, "inspection_facts", return_value=facts)):
+            service.resume_online(service.resume_confirmation(), retained_work_acknowledged=True)
+        point = service.status()["point"]
+        (service.root / ("point-" + point) / "prefix/database").write_text("damaged saved copy")
+        self.assert_alternate_launch_refused(service, "byte verification")
 
     def test_resume_requires_confirmation_and_preserves_later_unrelated_settings_and_retained_guard(self):
         service, _, facts = self.resume_fixture("resume-positive")
@@ -1961,7 +1989,7 @@ print(json.dumps({'phase': service.status()['phase'], 'resume': service.status()
     def exercise_live_inspection_retention(self, *, timeout=3600, publication_failure=False, final_write_failure=False):
         self.capture()
         before = runtime_copies.manifest(self.prefix)
-        child = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"],
+        child = subprocess.Popen([sys.executable, "-c", "import sys\nsys.stdin.read()"],
                                  stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         def settle_fixture():
             child.stdin.close()

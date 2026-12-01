@@ -42,14 +42,15 @@ command to PATH, open a new terminal first.
 The installer reuses a suitable Python or downloads a private, checksum-verified
 Python runtime automatically. Qt/PySide6 is installed automatically too.
 It uses your account and leaves system Python unchanged.
-It downloads code from this project's release channel and configures updates and
-launchers. The command requires a published release.
+It downloads code from this project's release channel and configures updates and launchers.
 
 **[Download first](docs/INSTALL.md#download-first)** ·
 **[Install from source](CONTRIBUTING.md#source-setup)** ·
 **[Requirements and options](docs/INSTALL.md)**
 
-Choose **Set up Logos** on Home. Your Logos account and content licenses are still required.
+The quick installer follows the stable release channel. For the Wine runner
+manager and offline trials described on this branch, use the
+[staging source setup](CONTRIBUTING.md#source-setup).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/home-dark.png">
@@ -70,7 +71,7 @@ Wine runtime. Building from source? Start with [Contributing](CONTRIBUTING.md).
 ## Keep everyday tasks close
 
 - **Home:** open or stop Logos and check updates for Logos and LogosDesktop.
-- **Backups & tools:** protect your data, manage indexing and find repair tools.
+- **Backups & tools:** protect your data, manage indexing and [try a Wine runner on an offline copy](docs/COMPATIBILITY.md#wine-runners-and-local-recovery).
 - **Help & logs:** run diagnostics and preview a support report before sharing it.
 - **Settings:** choose your appearance, backup folder and installation profile.
 
@@ -81,7 +82,7 @@ and [backup and recovery](docs/BACKUPS.md).
 
 ## Support
 
-Start with [troubleshooting](docs/SUPPORT.md) and the [known limitations](docs/COMPATIBILITY.md).
+Start with [troubleshooting](docs/SUPPORT.md) and the [Wine runtime guide](docs/COMPATIBILITY.md).
 For a bug report, include the action, expected result and what happened instead.
 Support reports are created locally. Review them before sharing, and keep account
 links, passwords and private library content out of public issues.

@@ -647,6 +647,20 @@ write = unavailable_write
         trials.write(self.private / "request.json", {"action": "settle"})
         self.assertEqual(process.wait(timeout=5), 0)
 
+    def test_namespace_reports_allowed_processors_without_host_sysfs(self):
+        selected = boundary.Boundary(shutil.which("bwrap"), self.root / "display", ())
+        args = boundary.command(selected, source=self.source, copied=self.copied, private=self.private,
+                                runner=self.runner, worker=self.adapter)
+        probe = (
+            "import os\nfrom pathlib import Path\n"
+            "cpu = Path('/sys/devices/system/cpu')\n"
+            "assert {p.name for p in cpu.iterdir()} == {'online'}\n"
+            "assert set(map(int, (cpu / 'online').read_text().split(','))) == os.sched_getaffinity(0)\n"
+            "assert not Path('/sys/class').exists()\n"
+        )
+        subprocess.run([*args[:args.index("--")], "--", "/usr/bin/python3", "-I", "-c", probe],
+                       check=True, timeout=10)
+
     def test_local_resource_is_passed_as_one_argument_to_owned_launcher(self):
         reference = "logosres:kjv1900;ref=BibleKJV.Ge1.1"
         trials.write(self.private / "job.json", {"id": self.operation_id, "executable": "C:\\Logos.exe",

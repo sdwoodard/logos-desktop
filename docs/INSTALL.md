@@ -11,9 +11,8 @@ Open a new terminal if the installer adds the command to PATH.
 
 ### Dependencies
 
-Use Linux x86_64 with Bash, HTTPS-capable curl, tar and coreutils (including
-sha256sum). Install as your ordinary user, without sudo. There is no curl 8.4
-minimum and no need to install Python or PySide6 separately for quick install.
+Use Linux x86_64 with Bash, HTTPS-capable curl, tar, gzip and coreutils
+(including sha256sum). Install as your ordinary user, without sudo.
 
 The installer reuses Python 3.12 through 3.14 with venv support when available.
 Otherwise it downloads a pinned CPython 3.12 runtime from
@@ -22,12 +21,10 @@ checks its SHA-256 before extraction and keeps it privately in your account.
 The fallback adds about 33 MB of downloads. Python packages and Qt are installed
 inside the managed environment. System Python and distribution packages are unchanged.
 
-Native desktop libraries and Wine's system dependencies are still needed. An old
-distribution may lack libraries required by current Qt wheels. Automatic Python
-provisioning does not make every old Linux distribution supported.
-
-The command requires a [published release](https://github.com/sdwoodard/logos-desktop/releases).
-For development before a release is available, use [source setup](../CONTRIBUTING.md#source-setup).
+Install your distribution's native desktop libraries for Qt and the system
+dependencies for Wine. The quick installer uses the
+[latest stable release](https://github.com/sdwoodard/logos-desktop/releases/latest).
+For the staging Wine runner workflow, use [source setup](../CONTRIBUTING.md#source-setup).
 
 The shell script downloads the Python bootstrap into a private temporary directory.
 It checks download errors before executing that file. The bootstrap selects the
@@ -61,10 +58,11 @@ desktop files, symlinks and edited managed blocks rather than replacing them.
 ## Download first
 
 Download install.sh and SHA256SUMS from the chosen release into a new directory.
-Compare the script's hash with the release notes and inspect it before running:
+From that directory, check the script against the checksum list and inspect
+it before running:
 
 ```bash
-sha256sum install.sh
+sha256sum --check --ignore-missing SHA256SUMS
 bash ./install.sh
 ```
 
@@ -77,9 +75,9 @@ bash ./install.sh --root "$HOME/apps/logos-desktop" --no-path
 ### Managed wheel environment
 
 For an exact downloaded version, obtain install-wheel.py and the wheel from the same
-release. Verify both against its recorded hashes. Replace VERSION, VERIFIED_SHA256
-and VERIFIED_BYTES with that release's values. The release notes provide a filled-in
-command.
+release. Verify both against `SHA256SUMS`. Replace VERSION, VERIFIED_SHA256
+and VERIFIED_BYTES with the `version`, `sha256` and `size` from that release's
+`controller-release.json`.
 
 ```bash
 python3 ./install-wheel.py \
@@ -144,16 +142,17 @@ Setup configures WPF software rendering for Logos' startup and sign-in windows
 under Wine. The graphical controller also passes the desktop's light/dark
 preference to Wine so Logos' **System** theme starts with the expected appearance.
 
-**Recommended Wine** obtains the latest available stable AppImage from the independent
-[mmtrt/WINE_AppImage](https://github.com/mmtrt/WINE_AppImage) project. A compatible
-installed native Wine matching that available version can be reused. The recommendation
-follows the provider's stable channel. Existing saved runtime selections stay in place
-when the controller is updated.
+**Recommended Wine** checks the bundled catalog for the stable Logos target.
+Review the proposed runner and its settings. If setup offers a stable runner
+without a matching project recipe, confirm that choice to proceed. To use
+native or custom Wine instead, choose its executable explicitly. Updating
+LogosDesktop keeps the saved Wine selection.
 
 For an existing installation, open **Settings → Advanced installation settings →
-Change Wine AppImage** to select a downloaded stable Wine AppImage. Close Logos
-before changing its runtime. LogosDesktop preserves the installation's Windows
-user so the selected runtime opens the existing account and library.
+Change Wine AppImage** to open the manager. Downloading prepares files and
+leaves the current selection in place. Close Logos and its indexer before
+trying or applying a runner. See [Wine runners and local recovery](COMPATIBILITY.md#wine-runners-and-local-recovery)
+for the copy, space and recovery requirements.
 
 ## Use a saved profile
 
@@ -163,6 +162,18 @@ The command installed by setup can be used directly:
 
 ```bash
 controller=logos-desktop
+```
+
+For a staging source installation, set `controller` to the checkout's
+virtual environment instead. From the root of that checkout:
+
+```bash
+controller="$PWD/.venv/bin/logos-desktop"
+```
+
+Then open the selected profile:
+
+```bash
 "$controller" -c /absolute/path/profile.json --dialog qt
 ```
 
@@ -171,6 +182,12 @@ absolute stable launcher instead. Choose the installation's saved profile in Set
 or supply its path with `-c`, as shown above. See [configuration](CONFIGURATION.md).
 
 ## Setup and recovery
+
+In **Advanced setup**, open **Browse Wine runners** to inspect the choices
+for a new installation. Choosing a runner updates the draft. Review the
+product target and Wine selection before starting setup. For an existing
+installation, use [Wine runners and local recovery](COMPATIBILITY.md#wine-runners-and-local-recovery)
+to compare a candidate with the Wine you already use.
 
 An existing controller root is not silently overwritten. Use Home for updates.
 If installation succeeded but launcher setup failed, retain the environment and

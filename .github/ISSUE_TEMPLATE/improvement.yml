@@ -12,6 +12,6 @@ body:
     id: change
     attributes:
       label: Proposed change
-      description: Include a small useful outcome and any relevant constraints. A suggestion is not a release commitment.
+      description: Describe the outcome you want and any constraints the change needs to respect.
     validations:
       required: true

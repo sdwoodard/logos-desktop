@@ -247,6 +247,14 @@ class PreparationTests(unittest.TestCase):
         absent = runtime_recipes._setting_entries("font-smoothing", "absent")
         self.assertTrue(all(value is None for _, _, _, value in absent))
 
+    def test_disabled_menu_builder_survives_launcher_dropping_empty_arguments(self):
+        path, name, kind, value = runtime_recipes._setting_entries("menu-builder-disabled", True)[0]
+        argv = list(filter(None, runtime_recipes.registry_write_arguments(path, name, kind, value)))
+        self.assertEqual(argv[0], "add")
+        self.assertEqual(argv[argv.index("/t") + 1], "REG_SZ")
+        effective = argv[argv.index("/d") + 1] if "/d" in argv else ""
+        self.assertEqual(effective, "")
+
     def test_unsupported_addon_handler_refuses_before_transfer(self):
         catalog = stacks.bundled()
         stack = next(iter(catalog.stacks.values()))

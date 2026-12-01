@@ -55,6 +55,7 @@ namespaces = false
 logos_desktop = [
     "assets/LogosStubFailOK.mst",
     "assets/runtime-stacks.json",
+    "assets/appimage_probe.py",
     "img/logos-desktop-icon.png",
     "img/logos-desktop.svg",
     "img/lucide-LICENSE.txt",
@@ -68,7 +69,7 @@ logos_desktop = [
 "share/doc/logos-desktop/docs" = [
     "docs/README.md", "docs/INSTALL.md", "docs/CONFIGURATION.md",
     "docs/SUPPORT.md", "docs/BACKUPS.md", "docs/COMPATIBILITY.md", "docs/ARCHITECTURE.md",
-    "docs/NOTICES.md",
+    "docs/NOTICES.md", "docs/RUNTIME-QUALIFICATION.md",
 ]
 "share/doc/logos-desktop/docs/media" = [
     "docs/media/home-light.png", "docs/media/home-dark.png", "docs/media/social-preview.svg",

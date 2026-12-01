@@ -19,7 +19,8 @@ from .bridge import Bridge
 from .dialogs import DialogHost
 from .pages import Card, CarePage, HelpPage, ProfileSettings, UpdateCards
 from .runner_page import WineRunners
-from .runner_services import Library
+from logos_desktop.runtime_library import Library
+from logos_desktop.setup_service import InstallDraft
 
 
 @dataclass(frozen=True)
@@ -52,17 +53,6 @@ class Installation:
     trial_status: str = ""
     trial_passed: bool = False
     launch_blocked: bool = False
-
-
-@dataclass(frozen=True)
-class InstallDraft:
-    product: str
-    destination: str
-    runtime: str
-    install_dependencies: bool
-    release: str = ""
-    generation: str = ""
-    stack: str = ""
 
 
 def label(text, *, heading=False, secondary=False):

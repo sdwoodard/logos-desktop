@@ -329,19 +329,19 @@ class TestTextualOperations(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(self.selected.exists())
             self.assertFalse(domain._pending_prompts)
 
-    async def test_delayed_install_rejects_overlap_restores_override_and_retains_failure(self):
+    async def test_delayed_install_keeps_interactive_review_rejects_overlap_and_retains_failure(self):
         domain = self.domain()
         entered, release = threading.Event(), threading.Event()
 
         def install(app):
-            self.assertTrue(app.conf._overrides.assume_yes)
+            self.assertFalse(app.conf._overrides.assume_yes)
             app.conf.rebind(app.conf._raw)
             entered.set()
             release.wait(3)
             raise ValueError("Injected install failure")
 
         async with domain.ui.run_test(size=(100, 35)) as pilot:
-            with patch.object(tui_app.installer, "install", side_effect=install):
+            with patch.object(tui_app.setup_service, "terminal_install", side_effect=install):
                 await self.choose(pilot, "Install", "#main-menu")
                 for _ in range(100):
                     if entered.is_set():

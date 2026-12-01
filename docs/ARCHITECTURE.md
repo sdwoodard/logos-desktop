@@ -46,6 +46,8 @@ contrast, with explicit disabled and focus states.
 | `maintenance.py` | Prefix admission, role leases, quiescence and recovery exclusions |
 | `logos.py`, `processes.py` | Selected process identity, observations and bounded helper execution |
 | `installer.py`, `wine.py`, `runtime.py` | Checked installation, Wine commands and recoverable runtime selection |
+| `setup_service.py`, `runtime_library.py` | Shared setup draft validation, catalog choices, inventory and copy eligibility |
+| `runtime_commands.py`, `runtime_recovery.py` | Selected-profile operations, complete prefix recovery and online-resume admission |
 | `artifacts.py`, `network.py`, `metadata.py`, `releases.py`, `updates.py` | Accepted artifacts, bounded metadata and controller updates |
 | `runtime_stacks.py`, `runtime_recipes.py` | Bundled exact stack facts, evidence policy and pinned preparation |
 | `runtime_runners.py`, `runtime_filesystem.py` | Managed runner bytes, durable reservations and supported storage identities |
@@ -57,9 +59,9 @@ inspect the merged document before publication. Runtime activation adopts the ex
 document it validated and published rather than rereading a mutable file. Recovery
 preserves unexpected changes instead of guessing which data may be overwritten.
 
-### Runtime-stack backend on staging
+### Runtime selection, trials and return
 
-The bundled `assets/runtime-stacks.json` contains unqualified candidate inputs.
+The bundled `logos_desktop/assets/runtime-stacks.json` identifies runners, recipes and product builds.
 Evidence, version eligibility, availability and current selection are separate
 facts. Known-affected content digests veto new ordinary setup, including imported
 copies. Missing facts cannot erase a potentially applicable failure. Positive
@@ -76,24 +78,30 @@ It preserves conflicting later bytes.
 
 Reservation owners declare exact generations and keep pins through interrupted
 work. Explicit terminal settlement can reconcile several owners while preserving
-uncertain owners' pins. Ordinary removal remains disabled until profile, trial and
-recovery adapters cover every participating writer. The low-level removal path
+uncertain owners' pins. Managed removal checks profile, trial and recovery
+references before deleting an unused download. The low-level removal path
 validates bytes and filesystem/subvolume identity through owned tombstones and
 no-follow directory descriptors. It never selects a fallback or deletes external
 runtimes, prefixes or shared dependencies.
 
 Prepared recipe consumers use exact accepted Wine, ICU and standalone winetricks
-inputs. The new-prefix installer seam refuses existing-prefix mutation, which needs
-the later full-recovery apply service. Custom settings and companion overrides are
-checked before writes. Code-owned initialization suppresses automatic Mono/Gecko
-installers. Required addon handlers currently refuse preparation pending exact MSI
-attestation. This establishes no supported Logos or addon-absence combination.
+inputs. New setup and existing-prefix apply use separate admission checks.
+New setup verifies required Arial bytes and registration in the initialized
+prefix before applying a recipe that requires Arial. Existing-prefix apply
+uses a complete recovery point. Both paths check settings and companion
+identity before changing the installation.
+
+`runtime_trials.py` and `runtime_trial_worker.py` separate controller lifetime
+from the reserved offline trial. `runtime_boundary.py` isolates its desktop
+and network access. `runtime_recovery.py` manages the complete prefix point,
+same-path return and retained newer generation. CLI and Qt expose status
+while ordinary launch is blocked. See the [qualification procedure](RUNTIME-QUALIFICATION.md)
+for the evidence needed to change a catalog recommendation.
 
 To exercise actual transfers and unused-fixture deletion on disposable supported
 storage, run `scripts/check-runtime-store.py --parent /absolute/test/parent` with
 the candidate package installed. This downloads the catalog inputs, checks offline
-reuse and removes only its own temporary runner store. It executes no Wine. Native
-evidence applies to the actual tested layout, with other coverage recorded separately.
+reuse and removes only its own temporary runner store.
 
 ## Configuration and admission
 

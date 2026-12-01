@@ -19,6 +19,16 @@ OPERATION_ID = None
 SHUTDOWN_TIMEOUT = 30
 
 
+def registry_write_arguments(path, name, kind, expected):
+    if expected is None:
+        return ["delete", path, "/v", name, "/f"]
+    arguments = ["add", path, "/v", name, "/t", kind, "/f"]
+    # reg.exe defaults REG_SZ to empty. Some Wine launchers drop empty arguments.
+    if expected != "":
+        arguments.extend(["/d", str(expected)])
+    return arguments
+
+
 def file_hash(stream):
     digest = hashlib.sha256()
     while chunk := stream.read(1024 * 1024):
@@ -374,8 +384,7 @@ def prepare(job):
         checkpoint()
         if registry_value(path, name, kind) == expected:
             continue
-        arguments = (["delete", path, "/v", name, "/f"] if expected is None else
-                     ["add", path, "/v", name, "/t", kind, "/d", str(expected), "/f"])
+        arguments = registry_write_arguments(path, name, kind, expected)
         result = subprocess.run(["/runner/wine", "reg.exe", *arguments], stdin=subprocess.DEVNULL,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                 close_fds=True, timeout=60, check=False)

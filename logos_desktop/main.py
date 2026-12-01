@@ -524,7 +524,7 @@ def run_url_request(ephemeral_config):
     """Deliver only a selected product URL without constructing a controller."""
     from types import SimpleNamespace
     import subprocess
-    from . import runtime, wine
+    from . import runtime, runtime_recovery, wine
     from .config import Config
 
     if os.getuid() == 0 and not ephemeral_config.app_run_as_root_permitted:
@@ -543,6 +543,7 @@ def run_url_request(ephemeral_config):
     with maintenance.configured(app) as context:
         instance.check_legacy(context.prefix)
         with maintenance.use(context), maintenance.artifact_use(), runtime.activation_guard(app):
+            runtime_recovery.Recovery(context).check_online_prerequisites()
             command, environment = wine._wine_invocation(app, app.conf.wine64_binary, None)
             # The URL may contain a login token. Bypass command and Wine logs.
             with subprocess.Popen([*command, *arguments], env=environment,

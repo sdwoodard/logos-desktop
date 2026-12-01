@@ -1,5 +1,16 @@
 # Release notes
 
+## Unreleased on staging
+
+- Browse Wine versions, download several side by side and see which runner
+  each installation uses. Downloads leave the selected runner in place.
+- Start an offline trial on a temporary copy. Apply a runtime to a supported
+  installation after verifying a complete recovery point.
+- Return to a saved point, inspect retained newer work offline and choose
+  when the restored installation may reconnect.
+- Select a runner for new setup through the same catalog and confirmation
+  flow in the graphical, terminal and command-line interfaces.
+
 ## 1.0.3
 
 - Logos' System theme follows the desktop preference during graphical setup and launch.
@@ -58,5 +69,4 @@ Read [installation](docs/INSTALL.md), [backup guidance](docs/BACKUPS.md) and
 [runtime compatibility](docs/COMPATIBILITY.md). Controller removal preserves the
 separate library and configuration.
 
-Known limits include variable scrolling delay, graphics/font issues and
-unvalidated print/export. No universal Wine or distro compatibility is claimed.
+For graphics settings and troubleshooting, see [runtime compatibility](docs/COMPATIBILITY.md).

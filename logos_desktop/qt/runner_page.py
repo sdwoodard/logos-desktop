@@ -180,7 +180,7 @@ class WineRunners(QWidget):
         self.recipe.setVisible(self.recipe.count() > 1)
         if choice:
             row = replace(row, stack=choice.stack, affected=row.affected or choice.evidence == "known-affected",
-                          setup_allowed=choice.selectable and choice.evidence == "tested",
+                          setup_allowed=choice.selectable and choice.tested_setup,
                           evidence=choice.evidence.replace("-", " ").capitalize())
         elif row and self.setup:
             row = replace(row, stack="", setup_allowed=row.stable_fallback, evidence="No project recipe selected")

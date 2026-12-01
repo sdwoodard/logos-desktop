@@ -1,8 +1,7 @@
 # Contributing to LogosDesktop
 
-Use disposable
-configuration, cache and Wine-prefix paths. Do not run install, repair, restore or
-uninstall against a personal library during development.
+Develop in a disposable account or container with its own configuration,
+cache and Wine prefix. Use demonstration data for install, repair and restore.
 
 ## Source setup
 
@@ -32,12 +31,13 @@ interpreter path if needed. It preserves existing environments. Install
 `'.[dev,gui]'` afterward for Qt development. See [installation](docs/INSTALL.md) for
 the user-owned environment and launcher setup.
 
-The Python namespace is `logos_desktop`. The `logos-desktop` console command is
-the controller entry point. Runtime filenames and configuration paths use the
-LogosDesktop identity. Explicit saved-profile selection and legacy-format decoding
-remain supported. Installation discovery, import and reconstruction are retired.
-Standalone self-replacement remains disabled. Provider-backed owner updates are
-separate from contributor source installations.
+Run `.venv/bin/logos-desktop` to start the controller built from this checkout.
+The Python namespace is `logos_desktop`. To open a saved profile, pass its path
+with `-c`. To pick up later source changes after a regular `pip install`,
+install the checkout again into the same virtual environment.
+For a fresh setup in a disposable account, copy `scripts/sample-config.json`
+from the checkout to a new profile path. Pass that path with `-c` and choose
+the installation directory and runner during setup.
 
 ## Focused checks
 
@@ -54,18 +54,15 @@ coordination namespace. For a focused offline test that uses its own fixtures:
 Qt uses the official PySide6 Essentials package. CLI and TUI use does not require
 Qt. The legacy `--dialog tk` option is a compatibility alias for Qt.
 Run Qt adapter checks with `QT_QPA_PLATFORM=offscreen` when no display is available.
-A skipped GUI check is not a pass. A native desktop check is still needed for
-desktop integration.
+Use a native desktop for compositor, keyboard, Wine and taskbar checks.
 
 Tests use local response and filesystem fixtures. They should run without public
 network access or a particular checkout name, home setup or directory block size.
 In a disposable account, the full command is
 `.venv/bin/python -B -m unittest discover -s tests -t . -p 'test*.py' -v`.
-The old manual binary
-harness was retired. Build with `python -m build` after installing the build package
-in your virtual environment, then inspect and test the resulting wheel and sdist.
-Verify installed imports, entry points, resources and documentation links. Source setup is for contributors and does not create
-the managed wheel environment used by the canonical installation route.
+Build with `.venv/bin/python -m build` after installing `build` in that
+environment. Install the wheel in a fresh environment outside the checkout
+and verify its entry points, resources and documentation links.
 
 ## Changes and review
 
@@ -86,6 +83,13 @@ commits. Retain [LICENSE](LICENSE) and the [required asset notices](docs/NOTICES
 The [architecture map](docs/ARCHITECTURE.md) describes the backend boundaries.
 Domain operations use the shared App interface rather than hard-coding a frontend.
 
+## Catalog contributions
+
+For changes to Wine recommendations, follow the [qualification procedure](docs/RUNTIME-QUALIFICATION.md).
+Record the exact runner, recipe, product and host for each result. A passing
+local trial is useful feedback for that installation. A catalog promotion
+requires reproducible evidence on both reference desktops.
+
 ## Find a first task
 
 These are suggested bounded contributions, not assigned or preapproved issues:
@@ -103,5 +107,4 @@ These are suggested bounded contributions, not assigned or preapproved issues:
 Open a focused issue before a large feature or package-channel change. For a pull
 request, describe the problem, relevant files, result and checks actually run.
 Keep unrelated formatting out of the diff. The maintainer reviews data ownership,
-failure handling, readability and user-facing claims before merging. No response
-time or acceptance is promised.
+failure handling, readability and user-facing claims before merging.

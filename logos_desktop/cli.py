@@ -16,6 +16,7 @@ from . import backup
 from . import maintenance
 from . import control
 from . import installer
+from . import runtime_recovery
 from . import wine
 from . import utils
 
@@ -37,7 +38,9 @@ class CLI(App):
         control.edit_file(self.conf.config_file_path)
 
     def install_app(self):
-        installer.install(self)
+        from .setup_service import terminal_install
+
+        terminal_install(self)
         self.exit("Install has finished", intended=True)
 
     def repair_app(self):
@@ -109,6 +112,7 @@ class CLI(App):
 
     @maintenance.uses_installation
     def winetricks(self):
+        runtime_recovery.Recovery(maintenance.current_context()).check_online_prerequisites()
         process = wine.run_wine_process(
             self,
             self.conf.winetricks_binary,
@@ -125,6 +129,7 @@ class CLI(App):
 
     @maintenance.uses_installation
     def wine(self):
+        runtime_recovery.Recovery(maintenance.current_context()).check_online_prerequisites()
         process = wine.run_wine_process(
             self,
             self.conf.wine64_binary,

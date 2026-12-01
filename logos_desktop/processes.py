@@ -2,9 +2,11 @@
 
 from contextlib import contextmanager
 import os
+from pathlib import Path
 import selectors
 import signal
 import subprocess
+import sys
 import threading
 import time
 
@@ -32,6 +34,65 @@ def owned(cancel):
 def cancelled():
     cancel = getattr(_owner, "cancel", None)
     return _stopping.is_set() or (cancel is not None and cancel.is_set())
+
+
+def appimage_version(binary, *, env, leases, timeout=30, limit=2 * 1024 * 1024):
+    """Use a separate reaper so concurrent probes cannot collect each other's children."""
+    worker = Path(__file__).with_name("assets") / "appimage_probe.py"
+    # A legacy frozen executable is the controller itself. Wheel installs
+    # use their own interpreter, including the privately provisioned runtime.
+    interpreter = "/usr/bin/python3" if getattr(sys, "frozen", False) else sys.executable
+    reader, writer = os.pipe()
+    try:
+        with _admission:
+            if cancelled():
+                raise CaptureError("Wine AppImage version probe cancelled")
+            process = subprocess.Popen(
+                [interpreter, "-IBS", worker, binary, str(reader), str(timeout), str(limit)],
+                env=env, pass_fds=(reader, *leases), start_new_session=True, stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            )
+            done = _active[process] = threading.Event()
+    except BaseException:
+        os.close(writer)
+        raise
+    finally:
+        os.close(reader)
+
+    def finish():
+        process.wait()
+        process.stdout.close()
+        process.stderr.close()
+        with _admission:
+            _active.pop(process, None)
+            done.set()
+
+    deadline = time.monotonic() + timeout
+    try:
+        while True:
+            if cancelled() or time.monotonic() >= deadline:
+                raise CaptureError("Wine AppImage version probe cancelled or timed out")
+            try:
+                output, errors = process.communicate(timeout=.1)
+            except subprocess.TimeoutExpired:
+                continue
+            return output, errors, process.returncode
+    finally:
+        os.close(writer)
+        try:
+            process.communicate(timeout=2)
+        except subprocess.TimeoutExpired:
+            # An uninterruptible child may still own files. Leave the worker
+            # and its inherited leases alive and keep shutdown aware of it.
+            def drain():
+                try:
+                    process.communicate()
+                finally:
+                    finish()
+
+            threading.Thread(target=drain, daemon=True).start()
+        else:
+            finish()
 
 
 def capture(arguments, *, env, timeout, limit, label, separate=False):

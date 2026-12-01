@@ -1,15 +1,15 @@
 # Runtime compatibility
 
 LogosDesktop is built for Linux x86_64 and uses Wine to run Logos. The managed
-wheel environment is the supported controller installation route. Desktop, graphics
-and dependency behavior can vary between distributions, so a successful Python
-installation alone does not establish that every Logos feature will work.
+wheel environment is the supported controller installation route. This guide
+describes runtime selection on the staging branch.
 
 ## Current runtime policy
 
-The graphical installer resolves the current stable Logos target and offers a
-bundled Wine candidate for review. Without matching project evidence, it can
-offer an eligible stable AppImage labelled **Not tested**. The separate provider
+New setup resolves the current stable Logos target and offers a
+bundled Wine candidate for review. Setup prefers matching project-tested
+settings and asks before using a stable runner without a matching recipe.
+The separate provider
 feed checks stable releases from
 [mmtrt/WINE_AppImage](https://github.com/mmtrt/WINE_AppImage/releases/tag/continuous-stable).
 This is an independent general-purpose Wine packaging project. The selected Linux x86_64 asset
@@ -32,18 +32,16 @@ a prefix that a newer Wine has already upgraded. Check the workflows you rely on
 after changing runtime or graphics settings. Controller updates and Logos updates
 are separate from changing Wine.
 
-## Graphics and scrolling limitations
+## Graphics and fonts
 
 DXVK is optional and is not bundled or installed automatically. Follow
 the [DXVK project's setup and requirements](https://github.com/doitsujin/dxvk)
 if evaluating it separately. Do not replace system graphics libraries.
 
-- Scrolling speed can vary. Switching to DXVK does not consistently improve it.
-- Some menus and popups can show drawing artifacts.
-- Multi-GPU systems may need process-local device selection. Check DXVK's guidance
-  before changing settings, and avoid applying a workaround to every application.
-- Some fonts or glyphs may be missing.
-- Printing and export are not validated.
+When comparing runners, use the same resource, zoom and scroll action.
+On multi-GPU systems, check the device selected for the Logos process before
+changing system-wide settings. For a missing glyph, include the affected
+font and selected Wine version in your diagnostic report.
 
 ## Scope and troubleshooting
 
@@ -56,14 +54,25 @@ Review custom DLL overrides when investigating startup problems. A workaround fo
 one installation is not necessarily appropriate for another. Use
 [diagnostics and support](SUPPORT.md) to gather the details without changing your data.
 
-The wheel's Python tag does not establish Logos compatibility with other
-architectures or operating systems.
 ## Wine runners and local recovery
 
 Open **Backups & tools → Wine runners and recovery** to review Wine for the
 selected installation. Select a version to read its details. Download prepares
 verified files. It leaves the current Wine selection in place. In new setup,
 **Advanced setup → Browse Wine runners** changes the installation draft only.
+
+**Downloaded** means a verified copy is available locally. **Current** marks
+the selection for this installation. Open the details to see which product
+build, settings and evidence apply. Setup excludes known-affected choices.
+
+Check the space shown for the selected version before making a trial copy
+or recovery point. You can cancel a download and retry it later. **Remove
+download** frees an unused managed copy. If another profile, trial or saved
+point needs it, the details show why it must stay.
+
+If a prefix contains external device mappings or another layout the
+controller cannot copy safely, keep the current runner. You can still
+browse and download versions. **Recheck status** after resolving the layout.
 
 Close Logos and its indexer before starting a trial. The window labelled
 **Offline trial copy** opens a temporary copy of your installation. Check
@@ -80,8 +89,8 @@ checks. Native and custom Wine remain usable under their existing launch rules.
 date and retains newer work separately. Inspect the restored and retained
 copies offline. To preserve a text document, export it from Logos into
 `C:\M4Export` in the retained inspection and choose a separate destination
-folder when that inspection finishes. **Resume online** reconnects the restored
-installation to current server data. Returning local files cannot rewind cloud
+folder when that inspection finishes. **Resume online** allows the restored
+installation to reconnect on launch. Returning local files cannot rewind cloud
 changes. **This installation works for me** records a local observation and
 keeps recovery available.
 

@@ -45,19 +45,14 @@ def get_devel_or_stable(version: str) -> str:
 # FIXME: consider raising exceptions on error
 def get_wine_release(binary: str) -> tuple[Optional[WineRelease], str]:
     try:
-        with maintenance.artifact_use():
+        with maintenance.artifact_use() as leases:
             from . import processes, updates
 
             cmd = [runtime.executable(binary), "--version"]
             environment = updates.fresh_environment()
             if Path(cmd[0]).resolve().name.lower().endswith(".appimage"):
                 environment["APPIMAGE_EXTRACT_AND_RUN"] = "1"
-                with tempfile.TemporaryDirectory(prefix="logos-wine-probe-") as temporary:
-                    environment["TMPDIR"] = temporary
-                    output, errors, status = processes.capture(
-                        cmd, env=environment, timeout=30, limit=2 * 1024 * 1024,
-                        label="Wine AppImage version probe", separate=True,
-                    )
+                output, errors, status = processes.appimage_version(cmd[0], env=environment, leases=leases)
                 output = output or errors
             else:
                 output, status = processes.capture(cmd, env=environment, timeout=15,

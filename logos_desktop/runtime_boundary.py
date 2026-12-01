@@ -13,7 +13,7 @@ import tempfile
 from . import artifacts, paths, processes, runtime_copies
 
 
-REVISION = "private-xwayland-purpose-window-2"
+REVISION = "private-xwayland-purpose-window-3"
 SYSTEM_PATHS = ("/usr", "/etc/fonts", "/etc/ld.so.cache", "/etc/ssl/certs", "/etc/ssl/openssl.cnf",
                 "/etc/ca-certificates", "/etc/alternatives")
 
@@ -170,6 +170,10 @@ def prepare_private(directory, *, wine_user=None):
     user = account_name(wine_user)
     (directory / "passwd").write_text(f"{user}:x:{os.getuid()}:{os.getgid()}:Offline trial:/trial/home:/bin/sh\n")
     (directory / "group").write_text(f"{user}:x:{os.getgid()}:\n")
+    # Wine uses this list to initialize processor groups for .NET 10.
+    # Keep it in fixture storage so no host sysfs directory enters the namespace.
+    processors = sorted(os.sched_getaffinity(0))
+    (directory / "cpu-online").write_text(",".join(map(str, processors)) + "\n")
     denial = directory / "deny-url"
     denial.write_text("#!/bin/sh\nprintf '%s\\n' denied >> /trial/url-denials\nexit 63\n")
     denial.chmod(0o500)
@@ -217,6 +221,7 @@ def command(boundary, *, source, copied, private, runner, worker, dependencies=(
                  "--proc", "/proc", "--dev", "/dev", "--bind", str(private / "tmp"), "/tmp",
                  "--dir", "/tmp/.X11-unix", "--dir", "/etc",
                  "--bind", str(private), "/trial", "--bind", str(copied), str(source),
+                 "--symlink", "/trial/cpu-online", "/sys/devices/system/cpu/online",
                  "--ro-bind", str(private / "passwd"), "/etc/passwd",
                  "--ro-bind", str(private / "group"), "/etc/group",
                  "--ro-bind", str(runner), "/runner/image.AppImage",

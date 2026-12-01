@@ -1,5 +1,12 @@
 # Backups and restores
 
+A library backup and a Wine recovery point serve different purposes. Use a
+backup to protect user data. **Return to saved point** restores the entire
+local installation as of the displayed date and keeps the displaced newer
+installation for offline inspection. Review and export newer work before
+resuming online. See [Wine runners and local recovery](COMPATIBILITY.md#wine-runners-and-local-recovery)
+for the return and export steps.
+
 Select the intended [configuration](CONFIGURATION.md) first. For read-only
 diagnostics and sanitized archives, see [support](SUPPORT.md).
 
@@ -17,17 +24,7 @@ A saved relative backup path resolves against the saved installation directory.
 Qt Settings accepts an existing absolute folder. Folder-opening actions report a
 missing location instead of creating it.
 
-<details>
-<summary>Find the backup controls</summary>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="media/tools-dark.png">
-  <img src="media/tools-light.png" alt="Backups and tools, with backup controls and More tools grouped together" width="960">
-</picture>
-
 Backup and restore actions become available after selecting an installed profile.
-
-</details>
 
 ## Command-line use
 

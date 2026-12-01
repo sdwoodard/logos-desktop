@@ -10,6 +10,7 @@ import stat
 import tarfile
 
 from . import artifacts, maintenance, runtime_copies, runtime_stacks
+from .runtime_trial_worker import registry_write_arguments
 
 
 MAX_ICU_FILES = 4096
@@ -246,9 +247,7 @@ def apply_settings(app, prepared, observed):
         for path, name, kind, expected in _setting_entries(key, value):
             if _registry_value(app, binary, path, name, kind) == expected:
                 continue
-            args = ["delete", path, "/v", name, "/f"] if expected is None else [
-                "add", path, "/v", name, "/t", kind, "/d", str(expected), "/f",
-            ]
+            args = registry_write_arguments(path, name, kind, expected)
             result = wine.run_wine_during_install(app, binary, exe="reg.exe", exe_args=args, timeout=60)
             if result is None or result.returncode != 0:
                 raise maintenance.MaintenanceError("Recipe registry write failed")

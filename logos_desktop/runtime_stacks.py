@@ -503,6 +503,23 @@ def assess(catalog, stack, *, product, product_build, host, settings, dependenci
                       availability in ("cached", "available"))
 
 
+def assess_new_setup(catalog, stack, *, host, **inputs):
+    """Describe a conditional match until setup verifies Arial in the new prefix."""
+    current = assess(catalog, stack, host=host, **inputs)
+    if current.reason != "host-mismatch-or-unknown" or "font-arial" in host:
+        return current
+    if catalog.recipes[stack.recipe_id].host.get("font-arial") != "present":
+        return current
+    planned = assess(catalog, stack, host={**host, "font-arial": "present"}, **inputs)
+    if planned.evidence == "experimental":
+        return Assessment("experimental", planned.availability,
+                          "Experimental settings require verified Arial.", False)
+    if planned.evidence != "tested":
+        return current
+    return Assessment("tested-if-arial-verified", planned.availability,
+                      "Setup must install and verify Arial before applying these settings.", planned.selectable)
+
+
 def recommend(catalog, *, product, product_build, host, settings, dependencies, availability):
     """Resolve the current product target without changing it or the current selection."""
     candidates = []

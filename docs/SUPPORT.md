@@ -15,8 +15,12 @@ are described in [license notices](NOTICES.md) and [LICENSE](../LICENSE).
 | Home has no installation selected | Choose Set up Logos, or select a saved LogosDesktop profile in Settings |
 | An older controller blocks startup | Close that selected controller normally. Do not kill unrelated Wine processes or delete ownership locks |
 | Controller update is unavailable | Check the installation provider on Home. An offline service is different from a current installation |
-| Wine recommendation is unavailable | Check COMPATIBILITY.md and the actual provider result. Do not substitute an arbitrary older runtime |
+| Wine recommendation is unavailable | Open Wine runners, review the Logos target and runtime details, then choose **Recheck status**. See [runtime compatibility](COMPATIBILITY.md) |
+| Wine runners says the installation cannot be copied safely | Keep the current runner. Browse and download normally, then recheck the layout before a trial or runtime switch |
 | Restore or runtime recovery reports a conflict | Preserve the reported recovery journal and previous data. Inspect the conflicting paths before retrying |
+| A trial window closed but the original is still reserved | Reopen the controller for the same profile. Check trial status on Home and request **End trial** if it is still running. If status remains unknown, keep the copy and its records for diagnosis |
+| Trial or apply reports insufficient space | Review the copy and recovery estimates in Wine runners. Free space on the indicated filesystem and recheck before continuing |
+| A saved installation returned but ordinary launch is blocked | Inspect the restored installation and retained newer work offline. Review the [return and resume steps](COMPATIBILITY.md#wine-runners-and-local-recovery) before reconnecting |
 | Logos opens but scrolling or rendering is poor | Read the compatibility notes and record the selected Wine, GPU/driver and reproduction |
 
 Report a reproducible problem in the project's

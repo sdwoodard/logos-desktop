@@ -336,7 +336,8 @@ def ensure_product_installer_download(app: App):
     return ProductInstaller(release, accepted)
 
 
-def configure_prepared_stack(app: App, prepared, *, observed_settings, host_facts, advanced=False):
+def configure_prepared_stack(app: App, prepared, *, observed_settings, host_facts, advanced=False,
+                             require_tested=False):
     """Configure a new empty prefix from accepted inputs under caller-owned admission.
 
     M4 owns existing-prefix apply and recovery. Setup integration consumes this seam
@@ -350,10 +351,9 @@ def configure_prepared_stack(app: App, prepared, *, observed_settings, host_fact
     if context.prefix.exists() and any(context.prefix.iterdir()):
         raise maintenance.MaintenanceError("Existing prefixes require complete recovery before recipe application")
     raw = app.conf._raw
-    if (raw.faithlife_product != "Logos" or not runtime_stacks.same_product_build(
-            raw.faithlife_product_release, prepared.stack.product_build)
-            or not runtime_stacks.matches(prepared.recipe.host, host_facts)):
-        raise maintenance.MaintenanceError("Prepared product or host facts do not match")
+    if raw.faithlife_product != "Logos" or not runtime_stacks.same_product_build(
+            raw.faithlife_product_release, prepared.stack.product_build):
+        raise maintenance.MaintenanceError("Prepared product does not match")
     if any(key not in prepared.recipe.settings or prepared.recipe.settings[key] != value
            for key, value in observed_settings.items()):
         raise maintenance.MaintenanceError("Custom settings need a separately authorized recipe change")
@@ -361,14 +361,15 @@ def configure_prepared_stack(app: App, prepared, *, observed_settings, host_fact
     if set(inputs) != {"icu", "winetricks"}:
         raise maintenance.MaintenanceError("This prepared setup handler requires ICU and winetricks inputs")
     prepared.check()
-    assessment = runtime_stacks.assess(
-        prepared.catalog, prepared.stack, product=raw.faithlife_product,
-        product_build=raw.faithlife_product_release, host=host_facts,
+    inputs_for_assessment = dict(
+        product=raw.faithlife_product, product_build=raw.faithlife_product_release,
         settings=dict(prepared.recipe.settings),
         dependencies={item.dependency.role: item.artifact.sha256 for item in prepared.dependencies},
         availability="cached", runner_sha256=prepared.runner.sha256,
     )
-    if assessment.evidence == "known-affected" or not (
+    assessment = runtime_stacks.assess_new_setup(prepared.catalog, prepared.stack, host=host_facts,
+                                                  **inputs_for_assessment)
+    if (require_tested and assessment.evidence not in ("tested", "tested-if-arial-verified")) or not (
         assessment.selectable or advanced and assessment.evidence == "experimental"
     ):
         raise maintenance.MaintenanceError("Prepared setup refused: " + assessment.reason)
@@ -380,6 +381,13 @@ def configure_prepared_stack(app: App, prepared, *, observed_settings, host_fact
     with runtime.prepared_inputs(app, prepared):
         helper = system.ensure_winetricks(app, prepared=inputs["winetricks"])
         wine.initializeWineBottle(str(prepared.runner.path), app)
+        if prepared.recipe.host.get("font-arial") == "present":
+            wine.install_fonts(app)
+            host_facts = {**host_facts, "font-arial": "present"}
+        verified = runtime_stacks.assess(prepared.catalog, prepared.stack, host=host_facts, **inputs_for_assessment)
+        if (require_tested and verified.evidence != "tested") or not (
+                verified.selectable or advanced and verified.evidence == "experimental"):
+            raise maintenance.MaintenanceError("Initialized installation does not match: " + verified.reason)
         runtime_recipes.apply_settings(app, prepared, observed_settings)
         wine.enforce_icu_data_files(app, prepared=inputs["icu"])
     return helper
@@ -393,7 +401,8 @@ def ensure_wineprefix_init(app: App):
     app.status("Ensuring wineprefix is initialized…")
     setup = _new_setup.get()
     if setup and setup.prepared:
-        configure_prepared_stack(app, setup.prepared, observed_settings={}, host_facts=dict(setup.host))
+        configure_prepared_stack(app, setup.prepared, observed_settings={}, host_facts=dict(setup.host),
+                                 require_tested=True)
         wine.wineserver_wait(app)
         return accepted
 

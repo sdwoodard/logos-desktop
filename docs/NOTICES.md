@@ -3,6 +3,9 @@
 Project code is covered by the [MIT license](../LICENSE). Preserve its copyright
 and permission notices when redistributing the software.
 
+LogosDesktop builds on the work of the
+[OuDedetai contributors](https://github.com/FaithLife-Community/OuDedetai).
+
 The project mark adapts Lucide's Book Open Text under ISC. Preserve the
 [asset attribution](../logos_desktop/img/ATTRIBUTION.md) and
 [ISC license](../logos_desktop/img/lucide-LICENSE.txt). Dependency licenses remain

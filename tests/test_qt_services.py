@@ -29,7 +29,7 @@ else:
 class TestProductionServices(QtCase):
     def test_trial_reservation_guidance_survives_a_completed_recovery(self):
         from logos_desktop import runtime_recovery, runtime_trials
-        from logos_desktop.qt import runner_services
+        from logos_desktop import runtime_library as runner_services
 
         window = self.production_window()
         trial = {"id": "selected-trial", "phase": "running", "result": "pending", "reason": ""}
@@ -213,6 +213,36 @@ class TestProductionServices(QtCase):
             self.assertEqual((self.root / "new-install/data/bin/selected_wine.AppImage").resolve(), actual)
             self.assertIn("profile-selection", store.removal_reasons(selected.digest))
             self.original = self.config.read_bytes()
+
+            # Wine creates these device links even when Logos has no use for a serial port.
+            from logos_desktop import runtime_copies, runtime_library
+
+            prefix = Path(window.app.conf.wine_prefix)
+            devices = prefix / "dosdevices"
+            devices.mkdir(parents=True, exist_ok=True)
+            (devices / "com1").symlink_to("/dev/ttyS0")
+            with self.assertRaisesRegex(runtime_copies.CopyError, "External mutable symlink"):
+                runtime_copies.manifest(prefix)
+            installed = replace(self.services.snapshot(), selected=True, installed=True, state="Stopped",
+                                indexing="Stopped", version=next(iter(model.stacks.values())).product_build)
+            view = runtime_library.library(window.app, installed)
+            self.assertEqual(len(view.rows), 2)
+            self.assertTrue(view.current_owned)
+            self.assertIn("cannot be copied safely", view.space)
+            self.assertFalse(view.trial_choice)
+            page.setup = False
+            page.load(installed, view, ())
+            page.list.setCurrentRow(0)
+            self.assertTrue(page.row.current)
+            self.assertEqual(set(page.row.blockers), {"return-point", "profile-selection"})
+            for key in ("try", "apply", "skip", "remove"):
+                self.assertFalse(page.buttons[key].isEnabled(), key)
+            page.list.setCurrentRow(1)
+            self.assertFalse(page.row.current)
+            transfer = page.buttons["retry" if page.row.operation else "download"]
+            self.assertFalse(transfer.isHidden())
+            self.assertTrue(transfer.isEnabled())
+            self.assertEqual(self.config.read_bytes(), self.original)
 
     def test_managed_controller_checks_are_explicit_cached_and_off_the_gui_thread(self):
         from logos_desktop import constants, controller_install

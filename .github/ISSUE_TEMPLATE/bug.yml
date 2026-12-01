@@ -26,7 +26,7 @@ body:
     id: environment
     attributes:
       label: Versions and installation route
-      description: Controller version, distro, desktop/session, wheel or Arch route, Wine/provider and Logos version. Add GPU/driver details for rendering problems.
+      description: Include the controller version and installation method, Linux distribution, desktop session, Wine runner and Logos version. Add GPU and driver details for rendering problems.
     validations:
       required: true
   - type: textarea

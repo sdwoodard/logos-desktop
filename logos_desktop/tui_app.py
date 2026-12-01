@@ -22,7 +22,7 @@ from logos_desktop.config import EphemeralConfiguration
 
 from . import control
 from . import constants
-from . import installer
+from . import setup_service
 from . import logos
 from . import maintenance
 from . import system
@@ -728,7 +728,7 @@ class TUI(App):
             return
 
         if choice in ("Install", "Advanced Install"):
-            self._installer_thread = self._run_operation(installer.install, assume_yes=choice == "Install")
+            self._installer_thread = self._run_operation(setup_service.terminal_install)
             self.status("Starting installation…")
 
         elif choice == "Update environment":

@@ -145,6 +145,53 @@ processes, or `--stop-indexing` for the selected indexer.
 
 ## Inspection, updates and repair
 
+Keep using `-c` with your existing profile when inspecting Wine choices.
+With the [selected launcher](INSTALL.md#select-your-launcher-for-shared-commands),
+list the catalog, downloaded copies and operation status separately:
+
+```bash
+"$controller" -c /absolute/path/profile.json --runtime-stacks
+"$controller" -c /absolute/path/profile.json --runtime-runners
+"$controller" -c /absolute/path/profile.json --runtime-trial-status
+"$controller" -c /absolute/path/profile.json --runtime-recovery-status
+```
+
+### Try, apply and return from a terminal
+
+Use the same launcher and `-c` path for each command below. Replace `RUNNER`,
+`STACK`, `OPERATION` and `POINT` with the exact identifiers from the catalog
+or the selected installation's status. Close Logos and the indexer first.
+
+1. Use `--runtime-download RUNNER` to prepare the verified runner, then
+   `--runtime-trial STACK` to open an offline copy. The graphical copy needs
+   the [Wayland prerequisites](COMPATIBILITY.md#wine-runners-and-local-recovery).
+   Check Library, search, typing and scrolling. Use `--runtime-trial-status`
+   to get the operation ID, `--runtime-trial-restart OPERATION` to check the
+   same copy after restart and `--runtime-trial-stop OPERATION` to end it.
+   Wait for status to confirm settlement before using the original.
+2. Use `--runtime-apply STACK` to change the original. Answer the trial
+   checklist from observation and type the confirmation naming the stack
+   and prefix. If you choose to skip the trial, add `--without-successful-trial`
+   and confirm that longer phrase. Both routes require a complete recovery
+   point and verification that the old installation can be inspected offline.
+   Use an interactive terminal on the supported desktop for inspection.
+3. Run `--runtime-recovery-status` and read the `point`, `phase` and
+   `next_actions`. When return is available, use `--runtime-return POINT`,
+   review the dated whole-installation notice and type `return POINT`.
+   After an interruption, read status again and repeat return for the same
+   point if offered. Byte-level return works without Wayland. Keep the
+   journal and both generations if status reports a conflict.
+4. On the supported desktop, use `--runtime-inspect POINT` to inspect the
+   restored generation offline. Type `restart` and `stop` when prompted,
+   then confirm what you observed. For the retained **newer** generation
+   and text export, use the [graphical recovery controls](COMPATIBILITY.md#wine-runners-and-local-recovery).
+5. After reviewing newer work, use `--runtime-resume-online POINT` and type
+   `resume-online POINT` to allow the restored installation to reconnect on
+   launch. Local return does not undo server changes. If inspection is
+   unavailable, restore its prerequisites and leave online use pending.
+
+### Update and repair commands
+
 Home has separate **Logos updates** and **LogosDesktop updates** cards. Runtime,
 indexing, backup and repair tasks are grouped under **Backups & tools**.
 First [select your controller launcher](INSTALL.md#select-your-launcher-for-shared-commands)
@@ -171,9 +218,8 @@ An empty or failed check is not proof that Logos is current. Checking explicitly
 refreshes stable metadata. Updating requires a usable fresh stable target newer
 than the installed version. The installed version is reread under mutation
 admission and conflicting effective configuration is refused before installation.
-Standalone self-replacement remains disabled. Explicitly configured providers
-support the separate [owner update routes](INSTALL.md). Provider setup selects
-the public endpoints, whose availability depends on release/package publication.
+For controller updates, use the managed installation's own provider and
+[update controls](INSTALL.md#wheel-controller-updates).
 
 `logos-desktop -c profile.json --repair` explicitly requests journal reconciliation
 and failed-upgrade repair. Its confirmation names the selected prefix. A normal

@@ -112,6 +112,19 @@
       "product_build": "54.3.0.0005",
       "controller_schema": 1,
       "evidence_ids": []
+    },
+    {
+      "schema": 1,
+      "record": "stack",
+      "id": "logos-55.0-mmtrt-11.0-candidate",
+      "revision": 1,
+      "runner_id": "mmtrt-stable-11.0-697401628",
+      "recipe_id": "logos-wpf-candidate",
+      "recipe_revision": 1,
+      "product": "Logos",
+      "product_build": "55.0.0.0362",
+      "controller_schema": 1,
+      "evidence_ids": []
     }
   ],
   "evidence": []

@@ -108,8 +108,8 @@ def artifact_use(*, exclusive=False):
     finally:
         os.close(directory)
     try:
-        with _local_artifact_use(exclusive=exclusive):
-            yield
+        with _local_artifact_use(exclusive=exclusive) as local:
+            yield stable, local
     finally:
         os.close(stable)
 
@@ -126,7 +126,7 @@ def _local_artifact_use(*, exclusive):
             fcntl.flock(descriptor, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise MaintenanceBusy("Artifacts are in use by another operation") from error
-        yield
+        yield descriptor
     finally:
         os.close(descriptor)
 
