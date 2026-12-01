@@ -31,7 +31,11 @@ def interrupted_worker(store, runner, content):
 
 
 def reconcile_worker(store, catalog):
-    store.reconcile(catalog)
+    from logos_desktop import runtime_commands
+
+    with (patch.object(runners, "RunnerStore", return_value=store),
+          patch.object(runtime_stacks, "bundled", return_value=catalog)):
+        runtime_commands.execute("reconcile_runners", True, None)
 
 
 class RunnerTests(unittest.TestCase):

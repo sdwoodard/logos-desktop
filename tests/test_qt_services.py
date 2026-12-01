@@ -751,6 +751,24 @@ class TestProductionServices(QtCase):
             self.original = self.config.read_bytes()
         self.assertEqual(seen, [True, False])
 
+    def test_fresh_profile_preserves_an_existing_custom_runtime_destination(self):
+        window = self.production_window()
+        app = window.app
+        destination = self.root / "occupied"
+        prefix = destination / "data/wine64_bottle"
+        prefix.mkdir(parents=True)
+        registry = prefix / "user.reg"
+        registry.write_bytes(b"existing installation")
+        before = self.config.read_bytes()
+        for runtime in ("/usr/bin/wine", str(self.root / "external.AppImage")):
+            draft = InstallDraft("Logos", str(destination), runtime, False)
+            with (patch("logos_desktop.installer.install") as install,
+                  self.assertRaisesRegex(maintenance.RecoveryRequired, "empty installation")):
+                self.services.install(draft)(app, threading.Event())
+            install.assert_not_called()
+            self.assertEqual(self.config.read_bytes(), before)
+            self.assertEqual(registry.read_bytes(), b"existing installation")
+
     def test_new_destination_rejects_saved_prefix_and_binary_overrides_without_writes(self):
         window = self.production_window()
         for field in ("wine_prefix", "installer_binary_dir", "install_dir"):

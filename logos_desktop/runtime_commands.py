@@ -32,6 +32,7 @@ def trial_report(record):
 def arguments(group, options):
     for flag, help_text in (
         ('stacks', 'list bundled runtime stacks'), ('runners', 'list verified managed runner copies'),
+        ('reconcile-runners', 'settle interrupted runner transfers and removals'),
     ):
         group.add_argument('--runtime-' + flag, action='store_true', help=help_text)
     for flag, argument in (
@@ -69,18 +70,36 @@ def managed_candidate(catalog, stack_id, *, checkpoint=None):
     return store, selected.generation, replace(prepared, runner=accepted)
 
 
-def start_trial(context, conf, catalog, stack_id, *, owner=None, cancel=None, checkpoint=None, progress=None):
+def trial_executable(context, catalog, stack_id):
     from . import utils
 
+    executable = utils.find_installed_product(context.product, str(context.prefix))
+    if executable is None:
+        raise maintenance.MaintenanceError('The selected installation has no local Logos executable')
+    path = Path(executable).resolve(strict=True)
+    relative = path.relative_to(context.prefix / 'drive_c')
+    build = utils.get_current_logos_version(str(path.parent))
+    fonts = context.prefix / 'drive_c/windows/Fonts'
+    host = {'architecture': os.uname().machine}
+    if fonts.is_dir() and any(p.name.lower() == 'arial.ttf' and p.is_file() for p in fonts.iterdir()):
+        host['font-arial'] = 'present'
+    stack = catalog.stacks[stack_id]
+    settings = runtime_recipes.observe_prefix_settings(context.prefix)
+    reason = runtime_stacks.trial_blocker(catalog, stack, product=context.product, product_build=build,
+                                           host=host, settings=settings)
+    if reason:
+        raise maintenance.RecoveryRequired("Trial refused: " + reason)
+    return str(PureWindowsPath('C:/', *relative.parts))
+
+
+def start_trial(context, conf, catalog, stack_id, *, owner=None, cancel=None, checkpoint=None, progress=None):
     with (nullcontext(owner) if owner is not None else instance.Session.for_config(conf._overrides)) as session:
-        executable = utils.find_installed_product(context.product, str(context.prefix))
-        if executable is None:
-            raise maintenance.MaintenanceError('The selected installation has no local Logos executable')
-        relative = Path(executable).resolve(strict=True).relative_to(context.prefix / 'drive_c')
+        trial_executable(context, catalog, stack_id)
         store, generation, prepared = managed_candidate(catalog, stack_id, checkpoint=checkpoint)
+        executable = trial_executable(context, catalog, stack_id)
         parent = maintenance.private_directory(Path(constants.DATA_HOME) / 'runtime-trials')
         task = runtime_trials.start(context, prepared, parent=parent, store=store, generation=generation,
-                                    executable=str(PureWindowsPath('C:/', *relative.parts)),
+                                    executable=executable,
                                     profile=conf.config_file_path, session=session)
         try:
             while True:
@@ -235,6 +254,9 @@ def apply_stack(context, conf, catalog, target, confirm, skip_trial, *, owner=No
 
 def execute(action, target, conf, *, confirm=input, skip_trial=False, experimental=False):
     catalog = runtime_stacks.bundled()
+    if action == 'reconcile_runners':
+        runtime_runners.RunnerStore().reconcile(catalog)
+        return {'result': 'succeeded'}
     if action == 'stacks':
         return {'stacks': [{'id': item.id, 'runner': item.runner_id, 'recipe': item.recipe_id,
                             'product_build': item.product_build} for item in catalog.stacks.values()]}
@@ -347,4 +369,6 @@ def dispatch(action, args, conf):
         result = execute(action, getattr(args, 'runtime_' + action), conf, skip_trial=args.without_successful_trial,
                          experimental=getattr(args, "experimental_runtime", False))
     print(json.dumps({'schema': 1, **result}, indent=None if args.json else 2))
+    if action == 'trial' and result['result'] in ('failed', 'cancelled', 'unknown'):
+        return 1
     return 0

@@ -16,6 +16,7 @@ are described in [license notices](NOTICES.md) and [LICENSE](../LICENSE).
 | An older controller blocks startup | Close that selected controller normally. Do not kill unrelated Wine processes or delete ownership locks |
 | Controller update is unavailable | Check the installation provider on Home. An offline service is different from a current installation |
 | Wine recommendation is unavailable | Open Wine runners, review the Logos target and runtime details, then choose **Recheck status**. See [runtime compatibility](COMPATIBILITY.md) |
+| Runner download was interrupted | Choose **Recheck status** in Wine runners or run `logos-desktop --runtime-reconcile-runners`. Once the transfer is settled, retry it if needed. |
 | Wine runners says the installation cannot be copied safely | Keep the current runner. Browse and download normally, then recheck the layout before a trial or runtime switch |
 | Restore or runtime recovery reports a conflict | Preserve the reported recovery journal and previous data. Inspect the conflicting paths before retrying |
 | A trial window closed but the original is still reserved | Reopen the controller for the same profile. Check trial status on Home and request **End trial** if it is still running. If status remains unknown, keep the copy and its records for diagnosis |

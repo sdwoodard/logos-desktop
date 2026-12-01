@@ -184,6 +184,9 @@ def _library(app, snapshot, context, recovery, metadata_retry):
                                         "\n".join([assessment.reason, *details])))
         choice = choices[0] if choices else None
         affected = any(c.evidence == "known-affected" for c in choices)
+        if context and stacks:
+            affected = affected or bool(runtime_stacks.trial_blocker(
+                catalog, stacks[0], product=context.product, product_build=target, host=host, settings=observed))
         fallback = (bool(target) and setup and wine.channel.value == "stable" and not affected
                     and compatibility.wine_eligibility(wine, ProductVersion(target), "10")[0]
                     and not any(c.experimental for c in choices))

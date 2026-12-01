@@ -175,6 +175,7 @@ class SetupService:
 
         if app.is_installed():
             raise maintenance.MaintenanceError("An installation is already selected. Use Updates or Repair")
+        installer.require_new_prefix(expected_prefix)
 
         if not app.approve("Install this product?", f"{draft.product}\nConfiguration: {app.conf.config_file_path}\n"
                            f"Installation: {destination}\nPrefix: {expected_prefix}\nWine: {draft.runtime}\n"
@@ -197,8 +198,7 @@ class SetupService:
         validate_install = partial(self._validate_proposal, app.conf, target_draft)
         with app.conf.validated_writes(validate_install):
             with maintenance.change_selection(app.conf, str(destination), document=document):
-                if setup:
-                    setup.check_destination(expected_prefix)
+                installer.require_new_prefix(expected_prefix)
                 app.conf._change(**changes)
         with app.conf.validated_writes(validate_release):
             app.conf.skip_install_system_dependencies = not draft.install_dependencies
@@ -208,8 +208,13 @@ class SetupService:
                 raise maintenance.MaintenanceError("Installation context changed after confirmation")
             self._validate_proposal(app.conf, target_draft, app.conf._raw._saved)
 
-            if setup:
-                installer.install(app, setup=setup)
-            else:
-                installer.install(app)
+            # A new installation must never reconcile an existing prefix as a side effect.
+            with maintenance.installing(app, reconcile_pending=False) as context:
+                if context != admitted:
+                    raise maintenance.MaintenanceError("Installation context changed before setup")
+                installer.require_new_prefix(expected_prefix)
+                if setup:
+                    installer.install(app, setup=setup)
+                else:
+                    installer.install(app)
         return True

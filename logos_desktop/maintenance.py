@@ -584,9 +584,9 @@ def maintains_installation(function):
 
 
 @contextmanager
-def installing(app):
+def installing(app, *, reconcile_pending=True):
     """Own an idle prefix exclusively while permitting this owner's Wine commands."""
-    if getattr(_local, "installing", None) is None:
+    if reconcile_pending and getattr(_local, "installing", None) is None:
         reconcile(app)
     with configured(app) as context:
         active = getattr(_local, "installing", None)

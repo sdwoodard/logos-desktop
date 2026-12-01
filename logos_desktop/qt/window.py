@@ -660,7 +660,7 @@ class MainWindow(QMainWindow):
         self.navigation.setCurrentRow(2)
         self.pages.setCurrentIndex(self.runners_index)
         self.runners.family.setFocus()
-        self._runner_action("recheck")
+        self._runner_action("browse")
 
     def _runner_action(self, action):
         view, row = self.runners.view, self.runners.row

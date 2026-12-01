@@ -472,6 +472,23 @@ def affected(catalog, runner_sha256, product_build, host, settings, dependencies
     return None
 
 
+def trial_blocker(catalog, stack, *, product, product_build, host, settings):
+    if product != "Logos" or not same_product_build(stack.product_build, product_build):
+        return "The stack does not match the installed product build."
+    runner = catalog.runners[stack.runner_id]
+    known_host = {key: value for key, value in host.items() if value != "unknown"}
+    for sibling in catalog.stacks.values():
+        if sibling.runner_id != runner.id or not same_product_build(sibling.product_build, product_build):
+            continue
+        recipe = catalog.recipes[sibling.recipe_id]
+        deps = {item.role: item.sha256 for item in recipe.dependencies}
+        for configuration in (settings, recipe.settings):
+            failure = affected(catalog, runner.sha256, product_build, known_host, configuration, deps)
+            if failure:
+                return "Known-affected Wine build: " + failure.reason
+    return ""
+
+
 def assess(catalog, stack, *, product, product_build, host, settings, dependencies, availability,
            runner_sha256=None):
     runner = catalog.runners[stack.runner_id]

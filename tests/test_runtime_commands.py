@@ -2,6 +2,11 @@
 
 import os
 import pty
+import json
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
@@ -9,6 +14,36 @@ from logos_desktop import maintenance, runtime_commands
 
 
 class InspectionInputTests(unittest.TestCase):
+    def test_launch_checks_live_build_and_negative_evidence_before_preparation(self):
+        from tests.test_runtime_stacks import document, evidence
+
+        data = document()
+        evidence(data, "known-affected")
+        catalog = runtime_commands.runtime_stacks.parse(json.dumps(data).encode())
+        stack = catalog.stacks[data["stacks"][0]["id"]]
+        prefix = Path(self.enterContext(TemporaryDirectory()))
+        product = prefix / "drive_c/Logos"
+        (product / "System").mkdir(parents=True)
+        (product / "Logos.exe").touch()
+        (prefix / "user.reg").touch()
+        context = maintenance.Context(prefix, prefix.parent, "Logos")
+        for build, reason in (("1.2.3.4", "installed product build"), (stack.product_build, "Known-affected")):
+            (product / "System/Logos.deps.json").write_text(json.dumps({"libraries": {"Logos/" + build: {}}}))
+            with (patch.object(runtime_commands, "managed_candidate") as prepare,
+                  self.assertRaisesRegex(maintenance.RecoveryRequired, reason)):
+                runtime_commands.start_trial(context, Mock(), catalog, stack.id, owner=Mock())
+            prepare.assert_not_called()
+
+    def test_terminal_launch_exit_code_preserves_operation_report(self):
+        args = Mock(json=False, assume_yes=False)
+        for action, result, code in (("trial", "failed", 1), ("trial", "unknown", 1),
+                                     ("trial", "cancelled", 1), ("trial", "pending", 0),
+                                     ("trial_status", "failed", 0)):
+            report = {"operation": "inspection", "result": result}
+            with patch.object(runtime_commands, "execute", return_value=report), redirect_stdout(StringIO()) as output:
+                self.assertEqual(runtime_commands.dispatch(action, args, Mock()), code)
+            self.assertEqual(json.loads(output.getvalue()), {"schema": 1, **report})
+
     def test_terminal_experimental_opt_in_binds_target_and_preserves_trial_choice(self):
         conf = Mock()
         context = Mock()

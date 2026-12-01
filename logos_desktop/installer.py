@@ -37,9 +37,11 @@ class ManagedSetup:
     prepared: object | None
     host: tuple
 
-    def check_destination(self, prefix):
-        if prefix.is_symlink() or (prefix.exists() and any(prefix.iterdir())):
-            raise maintenance.RecoveryRequired("Use an empty installation for new setup. Existing data needs recovery.")
+
+def require_new_prefix(prefix):
+    if (prefix.parent.is_symlink() or prefix.is_symlink()
+            or (prefix.exists() and (not prefix.is_dir() or any(prefix.iterdir())))):
+        raise maintenance.RecoveryRequired("Use an empty installation for new setup. Existing data needs recovery.")
 
 
 _new_setup = ContextVar("managed_new_setup", default=None)
@@ -569,7 +571,7 @@ def install(app: App, *, setup=None):
     with maintenance.installing(app):
         if setup is None:
             return _install(app)
-        setup.check_destination(maintenance.current_context().prefix)
+        require_new_prefix(maintenance.current_context().prefix)
         if (app.conf.faithlife_product_release != setup.release
                 or Path(app.conf.wine_binary).resolve(strict=True) != setup.artifact.path):
             raise maintenance.RecoveryRequired("The new setup selection changed before installation")

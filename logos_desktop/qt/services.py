@@ -14,7 +14,7 @@ from logos_desktop import backup, backup_store, constants, control, installer, m
 from logos_desktop import desktop, doctor, network, processes, runtime_copies, runtime_runners, support
 from logos_desktop import config_store, releases, repair, runtime, updates, utils, wine
 from logos_desktop.setup_service import SetupService
-from logos_desktop import runtime_library, controller_install
+from logos_desktop import runtime_library, runtime_stacks, controller_install
 from logos_desktop.app import UserExitedFromAsk
 from logos_desktop.config import Config, EphemeralConfiguration, PersistentConfiguration
 from logos_desktop.logos import State
@@ -137,7 +137,10 @@ class Services(SetupService):
                         return Result("unknown", "Trial shutdown is still running. Recheck on Home or retry End trial.")
                 outcome = "unknown" if report["result"] == "unknown" else "succeeded"
                 return Result(outcome, f"Trial: {report['phase']} ({report['reason']}). Recheck status on Home.")
-            if action != "recheck":
+            if action == "recheck":
+                runtime_runners.RunnerStore().reconcile(runtime_stacks.bundled())
+                result = Result("succeeded", "Wine runners rechecked")
+            elif action != "browse":
                 result = runner_services.act(app, cancel, action, row, view, self._runner_retries,
                                              import_path=import_path)
                 if cancel.is_set():
@@ -148,7 +151,7 @@ class Services(SetupService):
             snapshot = self.snapshot()
             if snapshot.profile != profile:
                 raise maintenance.MaintenanceError("The selected profile changed. Reopen Wine runners.")
-            library = runtime_library.library(app, snapshot, metadata_retry=action == "recheck")
+            library = runtime_library.library(app, snapshot, metadata_retry=action in ("browse", "recheck"))
             with self._lock:
                 self._snapshot = replace(self._snapshot, library=library)
             return result

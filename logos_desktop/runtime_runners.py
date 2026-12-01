@@ -793,6 +793,9 @@ class RunnerStore:
 
     def reconcile(self, catalog):
         """Settle interrupted owned work after proving that no transfer worker remains."""
+        if not os.path.lexists(self.root) and not os.path.lexists(self.coordination):
+            return
+        _safe_directory(self.root)
         with self._worker(), self._admission(), maintenance.artifact_use(exclusive=True):
             intent = self.coordination / "transaction.json"
             if intent.exists():
