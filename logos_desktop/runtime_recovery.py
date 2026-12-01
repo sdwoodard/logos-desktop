@@ -1439,8 +1439,16 @@ class Recovery:
             self._remove_marker()
 
     def point_removal_confirmation(self, point_id):
-        point = self.verify_point(point_id)
+        identifier(point_id)
         index = self.point_index()
+        binding = index["points"].get(point_id, {}).get("cleanup") or index["retired"].get(point_id)
+        if binding is not None:
+            plan = read(self.root / ("point-cleanup-plan-" + point_id + ".json"))
+            if (runtime_stacks.fingerprint(plan) != binding or plan["id"] != point_id
+                    or plan["operation"] != self.registered["id"]):
+                raise maintenance.RecoveryRequired("Point cleanup plan binding changed")
+            return plan["confirmation"]
+        point = self.verify_point(point_id)
         others = [key for key in index["points"] if key != point_id and index["points"][key]["cleanup"] is None]
         if not others:
             raise maintenance.RecoveryRequired("Keep the last valid complete recovery point and its referenced runtime")
@@ -1461,7 +1469,8 @@ class Recovery:
             record = self.inspection_record(inspection_id)
             if record["point"] == point_id:
                 raise maintenance.RecoveryRequired(
-                    "Export needed inspection work and remove its copy before this point"
+                    f"Export needed inspection work and use --runtime-remove-inspection {inspection_id} "
+                    "before removing this point"
                 )
         return {"point": point_id, "created": point["created"], "bytes": point["manifest"]["logical_bytes"],
                 "runtime_sha256": point["runner_sha256"], "remaining_points": sorted(others),

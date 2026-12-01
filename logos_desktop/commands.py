@@ -71,6 +71,8 @@ def dispatch(args):
                     args.restore_snapshot, args.support_preview, args.support_export, runtime_action))
     if (args.confirm_export or args.overwrite_export) and not args.support_export:
         raise maintenance.MaintenanceError("Export confirmation options require --support-export PATH")
+    if runtime_action in ("stacks", "runner_details"):
+        return runtime_commands.dispatch(runtime_action, args, None)
     if not selected:
         path = config_store.absolute_path(args.config or LegacyConfiguration.config_file_path())
         if not args.config and not path.exists():

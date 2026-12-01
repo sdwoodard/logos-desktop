@@ -41,6 +41,7 @@ def arguments(group, options):
         ('trial', 'STACK_ID'), ('trial-stop', 'OPERATION_ID'), ('trial-restart', 'OPERATION_ID'),
         ('apply', 'STACK_ID'), ('inspect', 'RECOVERY_ID'), ('return', 'RECOVERY_ID'),
         ('resume-online', 'RECOVERY_ID'), ('remove-recovery', 'RECOVERY_ID'), ('keep-current', 'OPERATION_ID'),
+        ('remove-inspection', 'INSPECTION_ID'),
     ):
         group.add_argument('--runtime-' + flag, metavar=argument)
     for flag in ('trial-status', 'recovery-status'):
@@ -316,6 +317,14 @@ def execute(action, target, conf, *, confirm=input, skip_trial=False, experiment
     if action == 'inspect':
         return inspect_point(recovery, target, confirm)
     record = recovery.status()
+    if action == 'remove_inspection':
+        runtime_recovery.identifier(target)
+        expected = 'remove-inspection ' + target
+        prompt = f'Discard this offline inspection copy after exporting needed work? Type {expected!r}: '
+        if confirm(prompt) != expected:
+            raise maintenance.MaintenanceError('Inspection cleanup was not confirmed')
+        recovery.cleanup_inspection(target, discard_work_confirmed=True)
+        return {'inspection': target, 'result': 'succeeded'}
     if action == 'keep_current':
         if record['id'] != target or record['phase'] not in ('preparing', 'point-verified'):
             raise maintenance.RecoveryRequired('Select the active pre-apply operation')
@@ -358,11 +367,11 @@ def execute(action, target, conf, *, confirm=input, skip_trial=False, experiment
 
 def dispatch(action, args, conf):
     if args.assume_yes and action in ('apply', 'return', 'remove_download', 'remove_recovery', 'resume_online',
-                                      'keep_current'):
+                                      'remove_inspection', 'keep_current'):
         raise maintenance.MaintenanceError('Recovery actions require scoped confirmation without --assume-yes')
     if args.json and action not in ('stacks', 'runners', 'runner_details', 'trial_status', 'recovery_status'):
         raise maintenance.MaintenanceError('--json requires a read-only runtime command')
-    if action in ('return', 'remove_recovery', 'resume_online', 'inspect', 'keep_current'):
+    if action in ('return', 'remove_recovery', 'remove_inspection', 'resume_online', 'inspect', 'keep_current'):
         with instance.Session.for_config(conf._overrides):
             result = execute(action, getattr(args, 'runtime_' + action), conf)
     else:

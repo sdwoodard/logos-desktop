@@ -147,10 +147,11 @@ processes, or `--stop-indexing` for the selected indexer.
 
 Keep using `-c` with your existing profile when inspecting Wine choices.
 With the [selected launcher](INSTALL.md#select-your-launcher-for-shared-commands),
-list the catalog, downloaded copies and operation status separately:
+list the catalog, downloaded copies and operation status separately. The bundled
+catalog and `--runtime-runner-details RUNNER_ID` are available before setup:
 
 ```bash
-"$controller" -c /absolute/path/profile.json --runtime-stacks
+"$controller" --runtime-stacks
 "$controller" -c /absolute/path/profile.json --runtime-runners
 "$controller" -c /absolute/path/profile.json --runtime-trial-status
 "$controller" -c /absolute/path/profile.json --runtime-recovery-status
@@ -189,6 +190,13 @@ or the selected installation's status. Close Logos and the indexer first.
    `resume-online POINT` to allow the restored installation to reconnect on
    launch. Local return does not undo server changes. If inspection is
    unavailable, restore its prerequisites and leave online use pending.
+
+To reclaim an obsolete point, run `--runtime-remove-recovery POINT` with the
+selected profile. If an offline inspection still references it, the command
+names the inspection. Export any needed work, then use
+`--runtime-remove-inspection INSPECTION_ID` and type the requested confirmation.
+Retry point removal afterward. If cleanup is interrupted, repeat the same
+command and ID. Active recovery references and the last valid point stay protected.
 
 ### Update and repair commands
 

@@ -14,6 +14,25 @@ from logos_desktop import maintenance, runtime_commands
 
 
 class InspectionInputTests(unittest.TestCase):
+    def test_catalog_queries_work_before_setup_and_leave_the_profile_absent(self):
+        from logos_desktop import commands, main
+
+        directory = Path(self.enterContext(TemporaryDirectory()))
+        profile = directory / "absent.json"
+        parser = main.get_parser()
+
+        def query(*args):
+            options = parser.parse_args(["-c", str(profile), "--json", *args])
+            with redirect_stdout(StringIO()) as output:
+                self.assertEqual(commands.dispatch(options), 0)
+            return json.loads(output.getvalue())
+
+        runner = query("--runtime-stacks")["stacks"][0]["runner"]
+        self.assertEqual(query("--runtime-runner-details", runner)["runner"], runner)
+        with self.assertRaisesRegex(maintenance.MaintenanceError, "Configuration is missing"):
+            query("--runtime-trial-status")
+        self.assertFalse(profile.exists())
+
     def test_launch_checks_live_build_and_negative_evidence_before_preparation(self):
         from tests.test_runtime_stacks import document, evidence
 

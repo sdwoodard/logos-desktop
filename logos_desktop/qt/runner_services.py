@@ -103,12 +103,14 @@ def act(app, cancel, action, row, view, retries, *, import_path=None):
         except Exception:
             try:
                 record = store.operation(operation)
-            except (KeyError, FileNotFoundError):
-                raise
-            if record["result"] in ("failed", "cancelled"):
-                retries[key] = operation
-            if record["result"] == "cancelled":
-                return Result("cancelled", "Download cancelled. The current Wine selection is unchanged.")
+            except (KeyError, OSError, maintenance.MaintenanceError, artifacts.ArtifactError, ValueError):
+                # Admission can fail before this transfer has an operation record.
+                pass
+            else:
+                if record["result"] in ("failed", "cancelled"):
+                    retries[key] = operation
+                if record["result"] == "cancelled":
+                    return Result("cancelled", "Download cancelled. The current Wine selection is unchanged.")
             raise
         retries.pop(key, None)
         return Result("succeeded", f"Downloaded {runner.version}. The current Wine selection is unchanged.")

@@ -887,6 +887,8 @@ finally:
         self.assertEqual(len(self.store._registry()["references"]), 1)
 
     def test_old_point_cleanup_restarts_after_withdrawal_without_deleting_last_point(self):
+        from logos_desktop import commands, runtime_commands
+
         first, second = self.two_points()
         confirmation = self.service.point_removal_confirmation(first)
 
@@ -900,7 +902,11 @@ finally:
         self.assertTrue((self.service.root / (".removed-point-" + first)).exists())
         self.assertIn("pending-journal", self.store.removal_reasons(self.runner.sha256))
         reopened = recovery.Recovery(self.context)
-        reopened.remove_point(first, confirmation)
+        conf = commands.configuration(self.profile)
+        with self.assertRaisesRegex(maintenance.MaintenanceError, "not confirmed"):
+            runtime_commands.execute("remove_recovery", first, conf, confirm=lambda _: "no")
+        self.assertTrue((reopened.root / (".removed-point-" + first)).exists())
+        runtime_commands.execute("remove_recovery", first, conf, confirm=lambda _: "remove-recovery " + first)
         reopened.verify_point(second)
         self.assertFalse((self.service.root / (".removed-point-" + first)).exists())
         self.assertEqual(len(self.store._registry()["references"]), 1)
@@ -1680,8 +1686,14 @@ print(json.dumps({'phase': service.status()['phase'], 'resume': service.status()
         self.fresh_process_resume("unused-boundary", "resume-marker-fsync", sync_failure="marker")
 
     def test_successful_unreferenced_inspection_cleanup_is_restartable_and_preserves_last_point(self):
+        from logos_desktop import commands, runtime_commands
+
         point = self.capture()
         inspection_id, directory = self.synthetic_inspection(point)
+        conf = commands.configuration(self.profile)
+        with self.assertRaisesRegex(maintenance.MaintenanceError, "not confirmed"):
+            runtime_commands.execute("remove_inspection", inspection_id, conf, confirm=lambda _: "yes")
+        self.assertTrue(directory.exists())
 
         def interrupt(boundary):
             if boundary == "after-prefix-rename:" + directory.name:
@@ -1691,7 +1703,8 @@ print(json.dumps({'phase': service.status()['phase'], 'resume': service.status()
         with self.assertRaises(OSError):
             self.service.cleanup_inspection(inspection_id, discard_work_confirmed=True)
         reopened = recovery.Recovery(self.context)
-        reopened.cleanup_inspection(inspection_id, discard_work_confirmed=True)
+        runtime_commands.execute("remove_inspection", inspection_id, conf,
+                                 confirm=lambda _: "remove-inspection " + inspection_id)
         self.assertFalse(directory.exists())
         self.assertFalse((self.service.root / (".removed-inspection-" + inspection_id)).exists())
         reopened.verify_point(point)

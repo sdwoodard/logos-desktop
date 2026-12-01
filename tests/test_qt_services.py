@@ -124,6 +124,10 @@ class TestProductionServices(QtCase):
             page = window.runners
             self.assertEqual(page.list.count(), 2)
             self.assertEqual(page.view.target, "55.1.0.9")
+            store.initialize()
+            with store._worker(), self.assertRaises(maintenance.MaintenanceBusy):
+                self.services.runner_action("download", page.view.profile, page.view, page.row)(
+                    window.app, threading.Event())
             with patch.object(artifacts.requests, "get", return_value=response(b"unexpected bytes")):
                 page.buttons["download"].click()
                 self.pump(lambda: window.app.active is None)
