@@ -32,11 +32,10 @@ curl -fsSL https://github.com/sdwoodard/logos-desktop/releases/latest/download/i
 Then run:
 
 ```bash
-logos-desktop
+"$HOME/.local/bin/logos-desktop"
 ```
 
-Or search for **LogosDesktop** in your application menu. If the installer adds the
-command to PATH, open a new terminal first.
+Or search for **LogosDesktop** in your application menu.
 
 **Requirements:** Linux x86_64, Bash, curl and standard archive/checksum tools.
 The installer reuses a suitable Python or downloads a private, checksum-verified

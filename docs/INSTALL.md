@@ -6,8 +6,8 @@
 curl -fsSL https://github.com/sdwoodard/logos-desktop/releases/latest/download/install.sh | bash
 ```
 
-Run `logos-desktop`, or search for **LogosDesktop** in your application menu.
-Open a new terminal if the installer adds the command to PATH.
+Run `"$HOME/.local/bin/logos-desktop"` in the same terminal, or search for
+**LogosDesktop** in your application menu.
 
 ### Dependencies
 
