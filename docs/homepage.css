@@ -1,16 +1,17 @@
 :root {
   color-scheme: dark;
-  --page: #121d19;
-  --ink: #e3eee6;
-  --link: #a5dec5;
-  --hover: #ffcea3;
-  --focus: #efb069;
-  --line: #495b50;
-  --muted: #b6c9bc;
-  --card: #202e26;
-  --button: #a5dec5;
-  --button-hover: #c5eedb;
-  --button-ink: #122e24;
+  --page: #191e26;
+  --ink: #e8edf4;
+  --link: #89bfff;
+  --hover: #c2dcff;
+  --focus: #89bfff;
+  --line: #46566a;
+  --muted: #a5b0bf;
+  --card: #222a35;
+  --button: #3777b5;
+  --button-hover: #2f69a1;
+  --button-ink: white;
+  --shadow: #080b1066;
   font: 1rem/1.55 system-ui, sans-serif;
   color: var(--ink);
   background: var(--page);
@@ -29,6 +30,7 @@
     --button: #205847;
     --button-hover: #123c31;
     --button-ink: white;
+    --shadow: #153a271c;
   }
 }
 * { box-sizing: border-box; }
@@ -51,7 +53,7 @@ h2 { font-size: clamp(2rem, 3vw, 3rem); }
 .button:hover { color: var(--button-ink); background: var(--button-hover); }
 figure { margin: 0; }
 figure a, img { display: block; width: 100%; }
-img { height: auto; border: 1px solid var(--line); border-radius: .5rem; box-shadow: 0 .6rem 2rem #153a271c; }
+img { height: auto; border: 1px solid var(--line); border-radius: .5rem; box-shadow: 0 .6rem 2rem var(--shadow); }
 .note, figcaption, footer { color: var(--muted); font-size: .9rem; }
 figcaption { margin-top: .7rem; }
 #setup { border-top: 1px solid var(--line); padding: 2.25rem 0; }
