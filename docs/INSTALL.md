@@ -1,4 +1,8 @@
-# Install LogosDesktop
+# Install Logos Bible Software on Linux with LogosDesktop
+
+First install LogosDesktop (`logos-desktop`), then open it and choose **Set up
+Logos** to install Logos Bible Software through Wine. Check the
+[Linux requirements and Wine compatibility guide](COMPATIBILITY.md) before you begin.
 
 ## Quick install
 

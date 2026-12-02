@@ -4,7 +4,7 @@
 
 <h1 align="center">LogosDesktop</h1>
 
-<p align="center"><strong>Install and manage Logos on Linux, from one desktop app.</strong></p>
+<p align="center"><strong>Install and manage Logos Bible Software on Linux.</strong></p>
 
 <p align="center">
   <a href="docs/INSTALL.md"><img src="docs/media/linux-badge.svg" alt="For Linux"></a>
@@ -17,8 +17,9 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-LogosDesktop brings setup, updates, backups and everyday maintenance into a Qt
-interface. It runs Logos through Wine and keeps your controller and library separate.
+LogosDesktop (`logos-desktop`) runs the Windows edition of Logos Bible Software
+through Wine. Use its desktop interface to set up Logos, launch it, manage
+updates and back up your library.
 This is an independent community project, not affiliated with or endorsed by Logos.
 
 ## Install
