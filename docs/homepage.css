@@ -1,0 +1,45 @@
+:root {
+  color-scheme: light;
+  font: 1rem/1.55 system-ui, sans-serif;
+  color: #1d3731;
+  background: #faf9f4;
+}
+* { box-sizing: border-box; }
+body { max-width: 82rem; margin: auto; padding: 0 clamp(1.2rem, 4vw, 4rem); }
+a { color: #205b4c; text-underline-offset: .2em; }
+a:hover { color: #713e21; }
+a:focus-visible { outline: 3px solid #9c4d13; outline-offset: 4px; }
+.skip { position: absolute; top: -6rem; background: white; padding: .6rem; }
+.skip:focus { top: .4rem; }
+header, nav, aside { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; }
+header { padding: 1.25rem 0; border-bottom: 1px solid #c8d2c8; }
+.brand { font: bold 1.5rem Georgia, serif; text-decoration: none; }
+.hero { display: grid; grid-template-columns: .85fr 1.15fr; align-items: center; gap: clamp(2rem, 5vw, 5rem); padding: clamp(3rem, 7vw, 7rem) 0; }
+.label { color: #545f49; text-transform: uppercase; font-weight: 700; letter-spacing: .12em; font-size: .78rem; }
+h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.08; margin: .35em 0; }
+h1 { font-size: clamp(3rem, 5.7vw, 5rem); letter-spacing: -.04em; }
+h2 { font-size: clamp(2rem, 3vw, 3rem); }
+.lead { font-size: 1.15rem; max-width: 38em; }
+.button { display: inline-block; margin-top: .5rem; border-radius: .45rem; background: #205847; color: white; padding: .85em 1.25em; text-decoration: none; font-weight: 650; }
+.button:hover { color: white; background: #123c31; }
+figure { margin: 0; }
+figure a, img { display: block; width: 100%; }
+img { height: auto; border: 1px solid #9ba99e; border-radius: .5rem; box-shadow: 0 .6rem 2rem #153a271c; }
+.note, figcaption, footer { color: #495a51; font-size: .9rem; }
+figcaption { margin-top: .7rem; }
+#setup { border-top: 1px solid #c8d2c8; padding: 2.25rem 0; }
+ol { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0; gap: 1.4rem; counter-reset: step; }
+li { display: block; counter-increment: step; padding: 1.2rem; background: #eef1e9; border-radius: .6rem; }
+li::before { content: "0" counter(step); font: italic 1.5rem Georgia, serif; color: #54674e; }
+h3 { margin: .6rem 0 .3rem; }
+li p, aside p { margin: .3rem 0; }
+aside { flex-wrap: wrap; border-block: 1px solid #c8d2c8; padding: 1.5rem 0; }
+aside h2 { font-size: 1.7rem; }
+footer { max-width: 72ch; padding: 1.5rem 0 2.5rem; }
+@media (max-width: 52rem) {
+  .hero, ol { grid-template-columns: 1fr; }
+  .hero { gap: 1.5rem; padding: 2rem 0; }
+}
+@media (max-width: 24rem) {
+  header, nav { flex-wrap: wrap; gap: .75rem; }
+}
