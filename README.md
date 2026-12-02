@@ -47,10 +47,6 @@ It downloads code from this project's release channel and configures updates and
 **[Install from source](CONTRIBUTING.md#source-setup)** ·
 **[Requirements and options](docs/INSTALL.md)**
 
-The quick installer follows the stable release channel. For the Wine runner
-manager and offline trials described on this branch, use the
-[staging source setup](CONTRIBUTING.md#source-setup).
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/home-dark.png">
   <img src="docs/media/home-light.png" alt="LogosDesktop Home with setup and update controls" width="960">

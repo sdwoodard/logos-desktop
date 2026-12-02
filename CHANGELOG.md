@@ -1,6 +1,6 @@
 # Release notes
 
-## Unreleased on staging
+## 1.1.0
 
 - Browse Wine versions, download several side by side and see which runner
   each installation uses. Downloads leave the selected runner in place.

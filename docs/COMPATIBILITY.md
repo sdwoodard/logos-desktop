@@ -1,8 +1,7 @@
 # Runtime compatibility
 
 LogosDesktop is built for Linux x86_64 and uses Wine to run Logos. The managed
-wheel environment is the supported controller installation route. This guide
-describes runtime selection on the staging branch.
+wheel environment is the supported controller installation route.
 
 ## Current runtime policy
 

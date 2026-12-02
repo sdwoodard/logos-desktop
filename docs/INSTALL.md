@@ -24,7 +24,6 @@ inside the managed environment. System Python and distribution packages are unch
 Install your distribution's native desktop libraries for Qt and the system
 dependencies for Wine. The quick installer uses the
 [latest stable release](https://github.com/sdwoodard/logos-desktop/releases/latest).
-For the staging Wine runner workflow, use [source setup](../CONTRIBUTING.md#source-setup).
 
 The shell script downloads the Python bootstrap into a private temporary directory.
 It checks download errors before executing that file. The bootstrap selects the
