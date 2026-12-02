@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://sdwoodard.github.io/logos-desktop/media/social-preview.png">
   <meta property="og:image:alt" content="LogosDesktop project artwork">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="homepage.css">
+  <link rel="stylesheet" href="homepage.css?v=2">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -31,8 +31,12 @@
         <p class="note">For x86_64 Linux · Uses your existing Logos account</p>
       </div>
       <figure>
-        <a class="dark-shot" href="media/home-dark.png" aria-label="View full-size screenshot of the LogosDesktop Home screen"><img src="media/home-dark.png" width="1100" height="788" alt="LogosDesktop Home showing the setup and update controls"></a>
-        <a class="light-shot" href="media/home-light.png" aria-label="View full-size screenshot of the LogosDesktop Home screen"><img src="media/home-light.png" width="1100" height="788" alt="LogosDesktop Home showing the setup and update controls"></a>
+        <a href="media/home-dark.png" aria-label="View full-size screenshot of the LogosDesktop Home screen">
+          <picture>
+            <source media="(prefers-color-scheme: light)" srcset="media/home-light.png">
+            <img src="media/home-dark.png" width="1100" height="788" alt="LogosDesktop Home showing the setup and update controls" onload="this.closest('a').href = this.currentSrc">
+          </picture>
+        </a>
         <figcaption>The Home screen, shown with a demonstration profile.</figcaption>
       </figure>
     </section>

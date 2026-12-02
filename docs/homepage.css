@@ -15,7 +15,6 @@
   color: var(--ink);
   background: var(--page);
 }
-figure .light-shot { display: none; }
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
@@ -31,8 +30,6 @@ figure .light-shot { display: none; }
     --button-hover: #123c31;
     --button-ink: white;
   }
-  figure .dark-shot { display: none; }
-  figure .light-shot { display: block; }
 }
 * { box-sizing: border-box; }
 body { max-width: 82rem; margin: auto; padding: 0 clamp(1.2rem, 4vw, 4rem); }
