@@ -4,6 +4,20 @@ First install LogosDesktop (`logos-desktop`), then open it and choose **Set up
 Logos** to install Logos Bible Software through Wine. Check the
 [Linux requirements and Wine compatibility guide](COMPATIBILITY.md) before you begin.
 
+## Which Linux and Wine combinations have been tested?
+
+The project's November 18, 2026 [reference stack record](RUNTIME-QUALIFICATION.md#reference-stack-and-recorded-measurements)
+documents fresh installations on **CachyOS with KDE Wayland** and **Ubuntu
+24.04.5 with GNOME Wayland**, both on x86_64. Both used the mmtrt Wine 11.0
+AppImage with the Logos 55.0.0.0362 target. Sign-in returned to the installed
+application, Library filtering worked and a local resource opened on each system.
+
+These observations apply to those builds and environments. When installing
+today, review the Logos target and runner offered by **Recommended Wine**.
+If your existing installation stops working after a change, keep its Wine
+prefix intact. Use [Wine runners and local recovery](COMPATIBILITY.md#wine-runners-and-local-recovery)
+to inspect a saved point rather than trying an older Wine on the upgraded prefix.
+
 ## Quick install
 
 ```bash

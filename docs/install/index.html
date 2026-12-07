@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>How to install Logos Bible Software on Linux with LogosDesktop</title>
+  <meta name="description" content="Check tested Linux and Wine combinations, install LogosDesktop, set up Logos Bible Software and recover from common setup problems.">
+  <link rel="canonical" href="https://sdwoodard.github.io/logos-desktop/install/">
+  <link rel="stylesheet" href="../homepage.css?v=3">
+  <style>
+    main { max-width: 74ch; margin: 2.5rem auto; overflow-wrap: anywhere; }
+    h1 { font-size: clamp(2.4rem, 5vw, 3.8rem); }
+    h2 { font-size: 1.85rem; margin-top: 1.6em; }
+    pre, table { background: var(--card); border-radius: .4rem; }
+    pre { padding: 1rem; overflow-x: auto; }
+    table { border-collapse: collapse; }
+    th, td { padding: .5rem; text-align: left; border-bottom: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to guide</a>
+  <header><a class="brand" href="../">LogosDesktop</a><a href="https://github.com/sdwoodard/logos-desktop">GitHub</a></header>
+  <main id="main">
+    <p class="label">Independent community installation guide</p>
+    <h1 id="install-logos-bible-software-on-linux-with-logosdesktop">Install Logos Bible Software on Linux with LogosDesktop</h1>
+<p>First install LogosDesktop (<code>logos-desktop</code>), then open it and choose <strong>Set up
+Logos</strong> to install Logos Bible Software through Wine. Check the
+<a href="https://github.com/sdwoodard/logos-desktop/blob/main/docs/COMPATIBILITY.md">Linux requirements and Wine compatibility guide</a> before you begin.</p>
+<h2 id="which-linux-and-wine-combinations-have-been-tested">Which Linux and Wine combinations have been tested?</h2>
+<p>The project's November 18, 2026 <a href="https://github.com/sdwoodard/logos-desktop/blob/main/docs/RUNTIME-QUALIFICATION.md#reference-stack-and-recorded-measurements">reference stack record</a>
+documents fresh installations on <strong>CachyOS with KDE Wayland</strong> and <strong>Ubuntu
+24.04.5 with GNOME Wayland</strong>, both on x86_64. Both used the mmtrt Wine 11.0
+AppImage with the Logos 55.0.0.0362 target. Sign-in returned to the installed
+application, Library filtering worked and a local resource opened on each system.</p>
+<p>These observations apply to those builds and environments. When installing
+today, review the Logos target and runner offered by <strong>Recommended Wine</strong>.
+If your existing installation stops working after a change, keep its Wine
+prefix intact. Use <a href="https://github.com/sdwoodard/logos-desktop/blob/main/docs/COMPATIBILITY.md#wine-runners-and-local-recovery">Wine runners and local recovery</a>
+to inspect a saved point rather than trying an older Wine on the upgraded prefix.</p>
+<h2 id="quick-install">Quick install</h2>
+<pre><code class="language-bash">curl -fsSL https://github.com/sdwoodard/logos-desktop/releases/latest/download/install.sh | bash
+</code></pre>
+<p>Run <code>"$HOME/.local/bin/logos-desktop"</code> in the same terminal, or search for
+<strong>LogosDesktop</strong> in your application menu.</p>
+<h3 id="dependencies">Dependencies</h3>
+<p>Use Linux x86_64 with Bash, HTTPS-capable curl, tar, gzip and coreutils
+(including sha256sum). Install as your ordinary user, without sudo.</p>
+<p>The installer reuses Python 3.12 through 3.14 with venv support when available.
+Otherwise it downloads a pinned CPython 3.12 runtime from
+<a href="https://github.com/astral-sh/python-build-standalone">python-build-standalone</a>,
+checks its SHA-256 before extraction and keeps it privately in your account.
+The fallback adds about 33 MB of downloads. Python packages and Qt are installed
+inside the managed environment. System Python and distribution packages are unchanged.</p>
+<p>Install your distribution's native desktop libraries for Qt and the system
+dependencies for Wine. The quick installer uses the
+<a href="https://github.com/sdwoodard/logos-desktop/releases/latest">latest stable release</a>.</p>
+<p>The shell script downloads the Python bootstrap into a private temporary directory.
+It checks download errors before executing that file. The bootstrap selects the
+stable release, verifies the wheel's recorded size and SHA-256, installs a dedicated
+environment and configures updates and launchers. This trusts executable code from
+the project's release channel. Checksums from that channel are not an independent
+publisher signature. The outer curl-to-Bash pipeline does not provide such a guarantee.</p>
+<h2 id="installed-locations-and-path">Installed locations and PATH</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Default location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Controller environment</td>
+<td><code>~/.local/lib/logos-desktop</code></td>
+</tr>
+<tr>
+<td>Python fallback, when needed</td>
+<td><code>~/.local/lib/logos-desktop-python.*</code></td>
+</tr>
+<tr>
+<td>Command</td>
+<td><code>~/.local/bin/logos-desktop</code></td>
+</tr>
+<tr>
+<td>Application-menu entry</td>
+<td><code>~/.local/share/applications/logos-desktop.desktop</code></td>
+</tr>
+<tr>
+<td>Logos installation proposal</td>
+<td><code>~/.local/share/logos-desktop/installation</code></td>
+</tr>
+</tbody>
+</table>
+<p>XDG data settings are honored for the menu entry and Logos data. The menu entry
+uses an absolute launcher, so it does not depend on your shell's PATH.</p>
+<p>When needed, setup adds a marked PATH block for Bash, Zsh or Fish. Existing shell
+content and permissions are preserved, and rerunning setup does not duplicate the
+block. Bash uses .bashrc and its existing login-file choice. Zsh honors an absolute
+ZDOTDIR inside your home. Fish uses its user conf.d directory. A child installer
+cannot change the environment of the terminal that launched it.</p>
+<p>Use <code>--no-path</code> if you manage your own PATH. Setup preserves conflicting commands,
+desktop files, symlinks and edited managed blocks rather than replacing them.</p>
+<h2 id="download-first">Download first</h2>
+<p>Download install.sh and SHA256SUMS from the chosen release into a new directory.
+From that directory, check the script against the checksum list and inspect
+it before running:</p>
+<pre><code class="language-bash">sha256sum --check --ignore-missing SHA256SUMS
+bash ./install.sh
+</code></pre>
+<p>For a different fresh controller root inside your home, or to keep shell files unchanged:</p>
+<pre><code class="language-bash">bash ./install.sh --root &quot;$HOME/apps/logos-desktop&quot; --no-path
+</code></pre>
+<h3 id="managed-wheel-environment">Managed wheel environment</h3>
+<p>For an exact downloaded version, obtain install-wheel.py and the wheel from the same
+release. Verify both against <code>SHA256SUMS</code>. Replace VERSION, VERIFIED_SHA256
+and VERIFIED_BYTES with the <code>version</code>, <code>sha256</code> and <code>size</code> from that release's
+<code>controller-release.json</code>.</p>
+<pre><code class="language-bash">python3 ./install-wheel.py \
+  --root &quot;$HOME/.local/lib/logos-desktop&quot; \
+  --wheel ./logos_desktop-VERSION-py3-none-any.whl \
+  --version VERSION --sha256 VERIFIED_SHA256 --size VERIFIED_BYTES
+&quot;$HOME/.local/lib/logos-desktop/current/bin/logos-desktop-controller-install&quot; setup
+</code></pre>
+<p>The verified wheel supplies the installation implementation. It creates a versioned
+environment, checks dependencies/resources and publishes a stable launcher. System
+Python remains package-managed. The setup step adds the provider, command and menu entry.</p>
+<p>This direct Python command requires Python 3.12 or newer with venv support.
+Use the shell quick installer for automatic Python provisioning.</p>
+<h3 id="wheel-controller-updates">Wheel controller updates</h3>
+<p>On Home, choose <strong>Check controller updates</strong>, then <strong>Update LogosDesktop</strong>.
+Confirm the update in the popup. LogosDesktop downloads the update, prepares its
+environment and restarts the selected profile automatically. Progress stays in the
+app. Logos keeps running through the controller restart. Previous environments are
+retained for recovery. A confirmed startup failure restores and reopens the previous
+controller. For a restart needing review, open LogosDesktop from your application
+menu and use <strong>Help &amp; logs</strong>.</p>
+<p>Setup preserves an existing scoped provider. Do not remove a custom provider unless
+you intend to replace it. Generic pip or contributor environments do not establish
+managed installation ownership.</p>
+<h3 id="refresh-a-managed-installation-from-a-verified-wheel">Refresh a managed installation from a verified wheel</h3>
+<p>To apply a maintenance build directly to an existing controller environment, download
+and verify its bootstrap and wheel. Close LogosDesktop, then run the following with
+your existing controller root, selected profile and the release's wheel metadata:</p>
+<pre><code class="language-bash">python3 ./install-wheel.py \
+  --root &quot;$HOME/.local/lib/logos-desktop&quot; \
+  --wheel ./logos_desktop-VERSION-py3-none-any.whl \
+  --version VERSION --sha256 VERIFIED_SHA256 --size VERIFIED_BYTES \
+  --migrate --config /absolute/path/profile.json --frontend qt
+</code></pre>
+<p>This verified migration prepares a sibling environment and reopens the selected
+profile. It also supports a same-version maintenance refresh. Previous environments
+and the profile's Logos data remain available.</p>
+<h2 id="set-up-logos">Set up Logos</h2>
+<p>Choose <strong>Set up Logos</strong> on Home. The form suggests the location above or your XDG
+data location. You can edit it before confirmation. Displaying a recommendation
+does not create an installation. Review the Wine runtime and location, accept vendor
+terms and sign in with your own account. Your content licenses are still required.
+See <a href="https://github.com/sdwoodard/logos-desktop/blob/main/docs/COMPATIBILITY.md">compatibility</a> and keep a separate backup destination.</p>
+<p>Browser sign-in links return to the selected Logos profile through its desktop URL
+handler. Managed setup creates this handler, and opening Logos checks its routing.
+If Firefox asks to open a sign-in link with LogosDesktop, approve that handoff.</p>
+<p>Setup configures WPF software rendering for Logos' startup and sign-in windows
+under Wine. The graphical controller also passes the desktop's light/dark
+preference to Wine so Logos' <strong>System</strong> theme starts with the expected appearance.</p>
+<p><strong>Recommended Wine</strong> checks the bundled catalog for the stable Logos target.
+Review the proposed runner and its settings. If setup offers a stable runner
+without a matching project recipe, confirm that choice to proceed. To use
+native or custom Wine instead, choose its executable explicitly. Updating
+LogosDesktop keeps the saved Wine selection.</p>
+<p>For an existing installation, open <strong>Settings → Advanced installation settings →
+Change Wine AppImage</strong> to open the manager. Downloading prepares files and
+leaves the current selection in place. Close Logos and its indexer before
+trying or applying a runner. See <a href="https://github.com/sdwoodard/logos-desktop/blob/main/docs/COMPATIBILITY.md#wine-runners-and-local-recovery">Wine runners and local recovery</a>
+for the copy, space and recovery requirements.</p>
+<h2 id="use-a-saved-profile">Use a saved profile</h2>
+<h3 id="select-your-launcher-for-shared-commands">Select your launcher for shared commands</h3>
+<p>The command installed by setup can be used directly:</p>
+<pre><code class="language-bash">controller=logos-desktop
+</code></pre>
+<p>For a staging source installation, set <code>controller</code> to the checkout's
+virtual environment instead. From the root of that checkout:</p>
+<pre><code class="language-bash">controller=&quot;$PWD/.venv/bin/logos-desktop&quot;
+</code></pre>
+<p>Then open the selected profile:</p>
+<pre><code class="language-bash">&quot;$controller&quot; -c /absolute/path/profile.json --dialog qt
+</code></pre>
+<p>For multiple controller environments, set <code>controller</code> to the intended root's
+absolute stable launcher instead. Choose the installation's saved profile in Settings
+or supply its path with <code>-c</code>, as shown above. See <a href="https://github.com/sdwoodard/logos-desktop/blob/main/docs/CONFIGURATION.md">configuration</a>.</p>
+<h2 id="setup-and-recovery">Setup and recovery</h2>
+<p>In <strong>Advanced setup</strong>, open <strong>Browse Wine runners</strong> to inspect the choices
+for a new installation. Choosing a runner updates the draft. Review the
+product target and Wine selection before starting setup. For an existing
+installation, use <a href="https://github.com/sdwoodard/logos-desktop/blob/main/docs/COMPATIBILITY.md#wine-runners-and-local-recovery">Wine runners and local recovery</a>
+to compare a candidate with the Wine you already use.</p>
+<p>An existing controller root is not silently overwritten. Use Home for updates.
+If installation succeeded but launcher setup failed, retain the environment and
+run the retry command printed by the installer. You can add --no-path when shell
+files are managed elsewhere. Close other controller update/setup helpers first.</p>
+<p>Launcher setup keeps an installation-scoped journal and preserves later user edits
+during recovery. Unknown or conflicting state is reported without deleting files.
+For owner-update recovery, use the installed helper's recover action. Rollback is
+explicit and only restores an unchanged publication. An unknown successor may still
+be running, so do not delete receipts or versions to force another update.</p>
+<p>To remove the controller, close it and its helpers, then remove only its chosen root
+and its own command/menu entry after checking their paths. Keep Logos, its Wine
+prefix, configuration and backups. The generic ~/.local/bin PATH entry may remain.
+Do not delete broad XDG directories. See <a href="https://github.com/sdwoodard/logos-desktop/blob/main/docs/SUPPORT.md">support</a> for help with errors.
+If a private Python fallback was installed, keep its directory while any controller
+environment refers to it in pyvenv.cfg. It can be removed after those environments
+are removed.</p>
+  </main>
+  <footer><a href="../">Back to LogosDesktop</a> · <a href="https://github.com/sdwoodard/logos-desktop/releases/latest">Latest release</a></footer>
+</body>
+</html>

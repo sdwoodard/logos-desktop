@@ -41,6 +41,11 @@ the installation directory and runner during setup.
 
 ## Focused checks
 
+The Pages installation guide is rendered from `docs/INSTALL.md`. After editing
+that file or `scripts/install-guide-template.html`, install `Markdown==3.8.2`
+in your development environment, run `python scripts/render-install-guide.py`
+and include the updated `docs/install/index.html`. Use `--check` to verify it.
+
 The product uses stdlib unittest. The manual workflow runs full inexpensive
 discovery, including the retained utility tests. Use a disposable account/container
 for the full suite. HOME/XDG overrides alone do not isolate the account-home
