@@ -189,6 +189,37 @@ class RunnerTests(unittest.TestCase):
                 self.download()
         self.assertFalse(self.store.inventory())
 
+    def test_missing_trial_profile_allows_transfers_but_blocks_use_and_removal(self):
+        from logos_desktop import runtime_commands, runtime_trials
+
+        coordination = self.root / "stable"
+        self.enterContext(patch.object(constants, "COORDINATION_DIR", coordination))
+        self.enterContext(patch.object(constants, "DATA_HOME", self.root / "data"))
+        self.store = runners.RunnerStore()
+        profile = self.root / "offline.json"
+        registration = coordination / "trials/profiles.json"
+        registration.parent.mkdir(parents=True)
+        runtime_trials.write(registration, {"schema": 1, "profiles": [str(profile)]})
+        original = registration.read_bytes()
+        self.download()
+        copy, = self.store.inventory()
+        source = self.root / "local.AppImage"
+        source.write_bytes(self.content)
+        catalog = Mock(runners={self.runner.id: self.runner})
+        with patch.object(artifacts.requests, "get", side_effect=AssertionError("unexpected transfer")):
+            self.store.import_file(source, catalog)
+            self.store.download(self.runner)
+        self.assertEqual(self.store.inventory(), (copy,))
+        self.assertEqual(registration.read_bytes(), original)
+        with self.assertRaises(runners.ProfileUnavailable):
+            self.store.remove(copy.generation)
+        with self.assertRaises(runners.ProfileUnavailable):
+            runtime_commands.managed_candidate(catalog, "trial")
+        profile.write_text(json.dumps({"wine_binary": str(copy.path)}))
+        with self.assertRaisesRegex(runners.RunnerError, "profile-selection"):
+            self.store.remove(copy.generation)
+        self.assertTrue(copy.path.exists())
+
     def test_remove_discovers_other_saved_profile_before_deleting(self):
         self.download()
         copy = self.store.inventory()[0]
@@ -357,7 +388,7 @@ class RunnerTests(unittest.TestCase):
         self.download()
         (self.store.coordination / "registry.json").unlink()
         with self.assertRaisesRegex(runners.RunnerError, "no registry"):
-            self.store.initialize()
+            self.download()
 
     def test_lost_registry_cannot_reset_checkpoint_through_new_alternate_store(self):
         self.download()

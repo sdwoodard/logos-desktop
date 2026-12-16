@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.2
+
+- Browse, download and import Wine runners even when a saved profile is
+  missing. Setup, trials, switching and removal still require profile checks.
+
 ## 1.1.1
 
 - Fix the Logos 56 installation failure by reading larger installer file catalogs in chunks.

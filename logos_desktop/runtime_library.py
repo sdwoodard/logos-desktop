@@ -78,6 +78,7 @@ class Library:
     retained: tuple = ()
     trial_choice: tuple = ()
     trial_reason: str = ""
+    profile_error: str = ""
 
 
 def recovery_view(context):
@@ -131,11 +132,16 @@ def _library(app, snapshot, context, recovery, metadata_retry):
     store = runtime_runners.RunnerStore()
     copies = ()
     transfers = ()
+    profile_error = ""
     if os.path.lexists(store.root) or os.path.lexists(store.coordination):
         copies = tuple(copy for copy in store.inventory() if copy.state == "published")
         transfers = store.download_states()
         if copies:
-            store.discover_profiles(app.conf.config_file_path if Path(app.conf.config_file_path).exists() else None)
+            try:
+                store.discover_profiles(app.conf.config_file_path if Path(app.conf.config_file_path).exists() else None)
+            except runtime_runners.ProfileUnavailable as error:
+                profile_error = (f"{error}. Downloads are available. Restore the missing profile or reconnect "
+                                 "its storage and recheck before using or removing a download.")
     selected = doctor.stored(app.conf, "wine_appimage_path") or doctor.stored(app.conf, "wine_binary")
     active = config_store.absolute_path(selected, base=snapshot.path).resolve() if selected and snapshot.path else None
     setup = not snapshot.selected
@@ -271,10 +277,13 @@ def _library(app, snapshot, context, recovery, metadata_retry):
                       f"{retained.allocated_bytes:,} allocated bytes. Shared extents may use less disk.")
     retained = runtime_storage.retained(context, checkpoint=app.checkpoint) if context else ()
     profile_path = Path(snapshot.profile)
+    if profile_error:
+        rows = [replace(row, blockers=(*row.blockers, "profile-unavailable"), setup_allowed=False)
+                if row.path else row for row in rows]
     return Library(snapshot.profile, target or "Not available", tuple(rows), space, recovery, prerequisite,
                    any(r.current for r in rows), str(context.install) if context else "",
                    artifacts.regular_hash(profile_path) if profile_path.is_file() else "", retained,
-                   trial_choice, trial_reason)
+                   trial_choice, trial_reason, profile_error)
 
 
 def setup_runtime(app, cancel, draft, snapshot):
@@ -293,6 +302,8 @@ def setup_runtime(app, cancel, draft, snapshot):
                 raise maintenance.RecoveryRequired("This Wine build is known affected: " + failure.reason)
         return draft, None
     view = library(app, snapshot)
+    if view.profile_error:
+        raise maintenance.RecoveryRequired(view.profile_error)
     if view.target != draft.release:
         raise maintenance.MaintenanceError("Stable Logos metadata changed or is unavailable. Recheck before setup.")
     options = [r for r in view.rows if r.setup_allowed and not r.affected and (recommended or str(path) == r.path)]
@@ -325,6 +336,8 @@ def setup_runtime(app, cancel, draft, snapshot):
         store.download(catalog.runners[runner.runner], cancel=cancel,
                        status=lambda operation, message, fraction: app.status(message, fraction))
     final = library(app, snapshot)
+    if final.profile_error:
+        raise maintenance.RecoveryRequired(final.profile_error)
     runner = next((r for r in final.rows if r.runner == runner.runner and r.path and r.setup_allowed), None)
     if final.target != draft.release or runner is None or runner.affected:
         raise maintenance.RecoveryRequired("Setup target or download changed. Review the verified download.")

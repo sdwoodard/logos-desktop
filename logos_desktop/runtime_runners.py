@@ -30,6 +30,10 @@ class RunnerError(maintenance.MaintenanceError):
         self.reason = reason
 
 
+class ProfileUnavailable(RunnerError):
+    """A saved profile or its directory is missing during discovery."""
+
+
 class Cancelled(RunnerError):
     """Cancellation won before immutable publication."""
 
@@ -670,7 +674,7 @@ class RunnerStore:
 
     def download(self, runner, *, operation_id=None, cancel=None, status=None, candidates=()):
         """Download runner bytes only. Retry uses a new operation with the same pin."""
-        self.initialize()
+        self._initialize_store()
         with self._worker():
             return self._download(runner, operation_id=operation_id, cancel=cancel, status=status,
                                    candidates=candidates)
@@ -684,7 +688,7 @@ class RunnerStore:
         matches = [runner for runner in catalog.runners.values() if runner.sha256 == digest]
         if len(matches) != 1:
             raise RunnerError('Import needs one exact bundled runner identity. Keep this file as an external runtime')
-        self.initialize()
+        self._initialize_store()
         with self._worker():
             return self._download(matches[0], local_source=source, cancel=cancel)
 
@@ -1019,7 +1023,7 @@ class RunnerStore:
                 previous = roots.setdefault(str(root), None)
                 if not os.path.lexists(root):
                     if previous is not None:
-                        raise RunnerError('A known profile directory is unavailable')
+                        raise ProfileUnavailable('A known profile directory is unavailable')
                     continue
                 from . import runtime_copies
 
@@ -1040,12 +1044,14 @@ class RunnerStore:
                 if path in visited:
                     continue
                 visited.add(path)
-                if len(visited) > 4096 or not os.path.lexists(path):
-                    raise RunnerError('A known profile cannot be verified')
+                if len(visited) > 4096:
+                    raise RunnerError('Saved profiles exceed the discovery limit')
+                if not os.path.lexists(path):
+                    raise ProfileUnavailable('A saved profile is unavailable')
                 with config_store.Target(path) as target:
                     content = target.previous
                     if content is None:
-                        raise RunnerError('A known profile disappeared')
+                        raise ProfileUnavailable('A known profile disappeared')
                     previous = registry['profiles'].get(str(path))
                     desired = {'bytes': hashlib.sha256(content).hexdigest(), 'state': 'published',
                                'digests': sorted(self._selection_digests(registry, path, content))}

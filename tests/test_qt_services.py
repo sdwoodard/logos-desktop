@@ -137,6 +137,16 @@ class TestProductionServices(QtCase):
             page.buttons["retry"].click()
             self.pump(lambda: window.app.active is None)
             self.assertEqual(len(store.inventory()), 1)
+            with patch.object(store, "discover_profiles",
+                              side_effect=runtime_runners.ProfileUnavailable("A saved profile is unavailable")):
+                page.buttons["recheck"].click()
+                self.pump(lambda: window.app.active is None)
+                self.assertEqual(page.list.count(), 2)
+                page.list.setCurrentRow(0)
+                self.assertFalse(page.buttons["remove"].isEnabled())
+                self.assertFalse(page.buttons["draft"].isEnabled())
+                page.list.setCurrentRow(1)
+                self.assertTrue(page.buttons["download"].isEnabled())
             page.list.setCurrentRow(1)
             page.buttons["download"].click()
             self.pump(lambda: window.app.active is None)

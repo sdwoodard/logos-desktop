@@ -224,7 +224,10 @@ class WineRunners(QWidget):
                 text.append("Download prepares verified bytes. It keeps your current selection.")
             if self.setup:
                 available.add("draft")
-                if not row.path or not row.setup_allowed or row.affected:
+                if self.view.profile_error:
+                    disabled.add("draft")
+                    text.append(self.view.profile_error)
+                elif not row.path or not row.setup_allowed or row.affected:
                     disabled.add("draft")
                     text.append("Choose a downloaded candidate matching the latest stable Logos target.")
             else:
@@ -238,10 +241,13 @@ class WineRunners(QWidget):
                 if reason:
                     text.append(reason)
                     disabled.update(choices)
-                if row.trial_error:
+                if self.view.profile_error:
+                    disabled.update(choices)
+                    text.append(self.view.profile_error)
+                elif row.trial_error:
                     text.append(row.trial_error)
                     disabled.add("try")
-                if row.apply_error:
+                if row.apply_error and not self.view.profile_error:
                     text.append(row.apply_error)
                     disabled.update(("apply", "skip"))
                 if (row.generation, row.stack) != self.view.trial_choice:

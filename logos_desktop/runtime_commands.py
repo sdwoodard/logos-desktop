@@ -58,6 +58,7 @@ def selected(args):
 
 def managed_candidate(catalog, stack_id, *, checkpoint=None):
     store = runtime_runners.RunnerStore()
+    store.discover_profiles()
     runner = catalog.runners[catalog.stacks[stack_id].runner_id]
     copies = [item for item in store.inventory()
               if item.state == 'published' and item.content_key == runner.content_key]
