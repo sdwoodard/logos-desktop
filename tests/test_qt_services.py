@@ -1084,7 +1084,8 @@ class TestProductionServices(QtCase):
                   patch.object(type(app.conf), "installed_faithlife_product_release",
                                new_callable=unittest.mock.PropertyMock, return_value="40.1.0.0")):
                 result = self.services.operation("product_update")(app, threading.Event())
-        self.assertEqual(result.outcome, "succeeded")
+        self.assertEqual(result.outcome, "unknown")
+        self.assertIn("Could not verify", result.message)
         install.assert_called_once_with(app)
         self.assertEqual(app.conf.faithlife_product_release, "46.2.0.5")
         self.original = self.config.read_bytes()
@@ -1612,6 +1613,12 @@ class TestProductionServices(QtCase):
             with patch("logos_desktop.installer.install", side_effect=install_pending):
                 window.start(self.services.operation("product_update"))
                 self.pump(lambda: app.active is None)
+            self.assertTrue(self.services.snapshot().product_update.startswith("pending:"))
+            self.assertFalse(window.home.updates.buttons["product_update"].isVisible())
+            with patch("logos_desktop.installer.install") as repeat:
+                with self.assertRaisesRegex(maintenance.MaintenanceError, "staged"):
+                    self.services.operation("product_update")(app, threading.Event())
+                repeat.assert_not_called()
             self.assertEqual(conf.faithlife_product_release, "54.3.0.0005")
             self.assertEqual(self.services.snapshot().version, "46.2.0.5")
 

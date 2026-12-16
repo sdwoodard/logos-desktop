@@ -738,6 +738,45 @@ class TestArtifacts(unittest.TestCase):
             with self.subTest(offset=offset), self.assertRaisesRegex(artifacts.ArtifactError, "PE"):
                 self.validate_product(self.product_path(cabinet=mszip_cabinet(image=bytes(image))))
 
+    def test_large_cab_catalog_crosses_read_windows_without_relaxing_name_checks(self):
+        original = mszip_cabinet()
+        primary = {"File": "root_exe", "FileSize": len(pe_header())}
+        # Align the primary record so a chunk boundary splits its name or fixed fields.
+        for split in (20, 8):
+            records = bytearray()
+            for index in range(1190):
+                name = f"file{index:034d}".encode()
+                records.extend(struct.pack("<II4H", 1, index, 0, 0, 0, 0) + name + b"\0")
+            records.extend(struct.pack("<II4H", 1, 1190, 0, 0, 0, 0))
+            records.extend(b"x" * (65536 - split - len(records) - 1) + b"\0")
+            cabinet = bytearray(original[:44] + records + original[44:])
+            struct.pack_into("<I", cabinet, 8, len(cabinet))
+            struct.pack_into("<H", cabinet, 28, 1192)
+            start = struct.unpack_from("<I", original, 36)[0] + len(records)
+            struct.pack_into("<I", cabinet, 36, start)
+
+            def read(offset, length):
+                self.assertLessEqual(length, 65536)
+                return cabinet[offset:offset + length]
+
+            reader = SimpleNamespace(size=len(cabinet), read=read, checkpoint=Mock())
+            msi_format.attest_cabinet(reader, primary)
+            with patch.object(msi_format, "CATALOG_LIMIT", 65536):
+                with self.assertRaisesRegex(ValueError, "inspection budget"):
+                    msi_format.cabinet_header(reader, primary)
+            with patch.object(reader, "checkpoint", side_effect=[None, None, UserExitedFromAsk()]):
+                with self.assertRaises(UserExitedFromAsk):
+                    msi_format.cabinet_header(reader, primary)
+            cabinet[start - 1] = 65
+            with self.assertRaisesRegex(ValueError, "Invalid CAB member name"):
+                msi_format.cabinet_header(reader, primary)
+            struct.pack_into("<I", cabinet, 36, start - 10)
+            with self.assertRaisesRegex(ValueError, "Truncated CAB file record"):
+                msi_format.cabinet_header(reader, primary)
+
+        with self.assertRaisesRegex(artifacts.ArtifactError, "Invalid CAB member name"):
+            self.validate_product(self.product_path(cabinet=mszip_cabinet(member="x" * 256)))
+
     def test_cabinet_is_never_eagerly_opened_by_olefile(self):
         path = self.product_path()
         original = olefile.OleFileIO.openstream

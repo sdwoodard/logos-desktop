@@ -54,7 +54,7 @@ def detect_broken_install(
     try:
         connection = sqlite3.connect(preferences.as_uri() + "?mode=ro&immutable=1", uri=True)
         row = connection.execute("SELECT Data FROM Preferences WHERE Type='AppLocalPreferences' LIMIT 1").fetchone()
-        if row and 'FirstRunDialogWizardState="ResourceBundleSelection"' in row[0]:
+        if row and isinstance(row[0], str) and 'FirstRunDialogWizardState="ResourceBundleSelection"' in row[0]:
             logging.warning("Detected a failed resource download. %s", logos_desktop.constants.SUPPORT_MESSAGE)
     except sqlite3.Error:
         logging.debug("Could not inspect existing preferences", exc_info=True)

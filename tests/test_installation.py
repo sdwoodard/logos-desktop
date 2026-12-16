@@ -951,6 +951,35 @@ class TestCLIUpdateEffectiveConfiguration(unittest.TestCase):
             self.app.conf = Config(EphemeralConfiguration.load_from_path(str(self.path)), self.app)
         self.assertEqual(self.app.conf.refresh_installed_faithlife_product_release(), "38.0.0.0")
 
+    def test_cli_update_restores_selection_after_failure_and_cancellation(self):
+        for error in (artifacts.ArtifactError("invalid cabinet"), UserExitedFromAsk()):
+            with self.subTest(error=error):
+                self.load()
+                with patch.object(installer, "install", side_effect=error):
+                    with self.assertRaises(type(error)):
+                        utils.update_faithlife_product(self.app)
+                self.assertEqual(self.app.conf.faithlife_product_release, "38.0.0.0")
+                self.assertEqual(json.loads(self.path.read_bytes())["faithlife_product_release"], "38.0.0.0")
+
+    def test_equal_build_skips_msi_but_newer_build_is_verified(self):
+        self.load()
+        metadata = self.live / "System/Logos.deps.json"
+        metadata.write_text('{"libraries":{"Logos/55.0.0.362":{}}}')
+        self.app.is_installed = lambda: True
+        self.app.checkpoint = Mock()
+        self.app.installer_step_count = self.app.installer_step = 0
+        with (patch.object(installer, "ensure_icu_data_files",
+                           return_value=installer.ProductInstaller("55.0.0.0362", Mock())),
+              patch.object(wine, "install_msi") as install):
+            installer.ensure_product_installed(self.app)
+        install.assert_not_called()
+        self.requests.product_release.return_value = network.ProductLookup(("56.0.0.0242",), "ok")
+        with patch.object(installer, "install", side_effect=lambda app: metadata.write_text(
+                '{"libraries":{"Logos/56.0.0.242":{}}}')):
+            result = utils.update_faithlife_product(self.app)
+        self.assertEqual(result.status, "current")
+        self.assertEqual(result.installed, "56.0.0.242")
+
     def test_older_environment_target_rejected_before_any_publication(self):
         self.load({"TARGET_RELEASE_VERSION": "37.0.0.0"})
         with patch.object(installer, "install") as install:

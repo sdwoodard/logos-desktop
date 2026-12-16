@@ -64,8 +64,8 @@ class CLI(App):
             print("Pending recovery records are preserved. Use --repair before mutating this installation")
 
     def update_installed_app(self):
-        utils.update_faithlife_product(self)
-        self.exit("Update has finished", intended=True)
+        result = utils.update_faithlife_product(self)
+        self.exit(result.message, intended=result.status != "unverified")
 
     def install_dependencies(self):
         utils.install_dependencies(app=self)

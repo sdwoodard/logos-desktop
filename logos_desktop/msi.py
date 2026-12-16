@@ -22,6 +22,7 @@ DIRECTORY_LIMIT = 4096
 DIRECTORY_DEPTH_LIMIT = 64
 DIRECTORY_WORK_LIMIT = 16384
 CABINET_LIMIT = 2 * 1024 * 1024 * 1024
+CATALOG_LIMIT = 4 * 1024 * 1024
 COMPRESSED_LIMIT = 128 * 1024 * 1024
 OUTPUT_LIMIT = 256 * 1024 * 1024
 BLOCK_LIMIT = 8192
@@ -622,7 +623,7 @@ def checksum(data):
 
 
 def cabinet_header(reader, file):
-    header = reader.read(0, min(reader.size, HEADER_LIMIT))
+    header = bytearray(reader.read(0, min(reader.size, 36)))
     require(len(header) >= 36 and header[:4] == b"MSCF", "Invalid embedded CAB header")
     require(all(struct.unpack_from("<I", header, offset)[0] == 0 for offset in (4, 12, 20)),
             "Invalid CAB reserved header fields")
@@ -631,19 +632,31 @@ def cabinet_header(reader, file):
     require(size == reader.size and (major, minor) == (1, 3), "Invalid embedded CAB extent or version")
     require(flags == 0 and index == 0, "Unsupported reserved or spanned CAB layout")
     folder_end = 36 + folder_count * 8
-    require(folder_count > 0 and folder_end <= file_offset < len(header), "Invalid CAB folder catalog")
+    require(folder_count > 0 and folder_end <= file_offset < size, "Invalid CAB folder catalog")
+
+    def extend_to(end):
+        require(end <= CATALOG_LIMIT, "CAB catalog exceeds inspection budget")
+        while len(header) < end:
+            reader.checkpoint()
+            header.extend(reader.read(len(header), min(HEADER_LIMIT, end - len(header))))
+
+    extend_to(folder_end)
     folders = [struct.unpack_from("<IHH", header, 36 + 8 * number) for number in range(folder_count)]
+    # File records can span several read windows. Never scan into compressed data.
+    data_start = min(position for position, _, _ in folders)
+    require(file_offset < data_start < size, "Invalid CAB file catalog extent")
+    extend_to(data_start)
     cursor = file_offset
     selected = []
     names = set()
     ranges = {}
     for _ in range(file_count):
         reader.checkpoint()
-        require(cursor + 16 < len(header), "CAB file catalog exceeds inspection budget")
+        require(cursor + 16 < len(header), "Truncated CAB file record")
         length, offset, folder, _, _, attributes = struct.unpack_from("<II4H", header, cursor)
         cursor += 16
-        end = header.find(b"\0", cursor)
-        require(end >= cursor and end - cursor <= 255, "Invalid CAB member name")
+        end = header.find(b"\0", cursor, cursor + 256)
+        require(end >= cursor, "Invalid CAB member name")
         name = header[cursor:end].decode("utf-8" if attributes & 0x80 else "ascii")
         cursor = end + 1
         require(name and name not in names and "/" not in name and "\\" not in name

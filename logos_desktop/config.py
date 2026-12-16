@@ -777,18 +777,16 @@ class Config:
                                                self.faithlife_product_release_channel, refresh=False)
         if lookup.stale or lookup.status != "ok" or not lookup.versions:
             return None
-        releases = lookup.versions
-        installed = self.installed_faithlife_product_release
-        if installed is None:
-            return None
-        # Now unfortunately the format differs between the releases and the installed one
-        # the releases has it in the form 51.1.0.0003 (notice the padded 0 on the build number)
-        # While the installed version has it in the form 51.1.0.3
-        # Normalize both to tuples of ints so the padding doesn't matter.
-        def _normalize(version: str) -> tuple[int, ...]:
-            return tuple(int(part) for part in version.split("."))
+        state = self.product_update_state(lookup)
+        if state.status in ("available", "current"):
+            return state.status == "current"
+        return None
 
-        return _normalize(releases[0]) == _normalize(installed)
+    def product_update_state(self, lookup):
+        return network.product_update_state(
+            self.installed_faithlife_product_release, lookup,
+            pending=utils.pending_logos_version(self._logos_appdata_dir),
+        )
 
     def refresh_release_snapshots(self, *, force=False):
         """Called by the owned release worker, never by widget rendering."""

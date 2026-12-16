@@ -21,6 +21,21 @@ from tests.test_backup import fixture_app
 
 
 class TestMaintenance(unittest.TestCase):
+    def test_optional_preferences_inspection_tolerates_non_text(self):
+        (self.root / "Data/fixture").mkdir(parents=True)
+        preferences = self.root / "Documents/fixture/LocalUserPreferences/PreferencesManager.db"
+        preferences.parent.mkdir(parents=True)
+        connection = sqlite3.connect(preferences)
+        try:
+            connection.execute("CREATE TABLE Preferences(Type TEXT, Data TEXT)")
+            for data in (None, b"unexpected binary data"):
+                connection.execute("DELETE FROM Preferences")
+                connection.execute("INSERT INTO Preferences VALUES ('AppLocalPreferences', ?)", (data,))
+                connection.commit()
+                self.assertIsNone(repair.detect_broken_install(self.root, "Logos"))
+        finally:
+            connection.close()
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

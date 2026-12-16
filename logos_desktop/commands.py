@@ -128,8 +128,9 @@ def dispatch(args):
         executable = utils.find_installed_product(product, str(prefix)) if prefix else None
         installed = utils.get_current_logos_version(str(Path(executable).parent)) if executable else None
         lookup = network.NetworkRequests().product_release(product, version, 'stable', force=args.check_for_updates)
-        state = network.product_update_state(installed, lookup)
+        pending = utils.pending_logos_version(Path(executable).parent) if executable else None
+        state = network.product_update_state(installed, lookup, pending=pending)
         print(f"Update status: {state.status}\nInstalled: {installed or 'unknown'}\n"
               f"Target: {state.target or 'unknown'}\n{state.message}")
-        return 0 if state.status in ('available', 'current') else 1
+        return 0 if state.status in ('available', 'current', 'pending') else 1
     return 0

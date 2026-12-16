@@ -489,7 +489,7 @@ def ensure_product_installed(app: App):
     target_release = accepted.release
 
     if not app.is_installed() or (
-        target_release is not None and installed_release != target_release
+        target_release is not None and not network.same_product_release(installed_release, target_release)
     ):
         wine.install_msi(app, accepted.artifact, target_release=target_release)
 

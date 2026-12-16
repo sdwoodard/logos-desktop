@@ -226,6 +226,12 @@ An empty or failed check is not proof that Logos is current. Checking explicitly
 refreshes stable metadata. Updating requires a usable fresh stable target newer
 than the installed version. The installed version is reread under mutation
 admission and conflicting effective configuration is refused before installation.
+If Logos has staged the target build, launch Logos to finish the update and
+check again. The controller reads the active build from `System/Logos.deps.json`.
+It reports an unverified result if the installer finishes without a matching
+active or staged build. A failed update restores the previous release selection
+while preserving later configuration edits.
+
 For controller updates, use the managed installation's own provider and
 [update controls](INSTALL.md#wheel-controller-updates).
 

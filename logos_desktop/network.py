@@ -45,6 +45,13 @@ def _product_version(value):
     return parts + (0,) * (4 - len(parts))
 
 
+def same_product_release(installed, target):
+    try:
+        return _product_version(installed) == _product_version(target)
+    except ValueError:
+        return False
+
+
 def is_newer_product_release(installed, target):
     """Compare the actual installed version again under mutation admission."""
     try:
@@ -53,7 +60,11 @@ def is_newer_product_release(installed, target):
         return False
 
 
-def product_update_state(installed, lookup: ProductLookup):
+def pending_message(target):
+    return f"Logos {target} is staged. Launch Logos to finish the update, then check again."
+
+
+def product_update_state(installed, lookup: ProductLookup, *, pending=None):
     """Project a stable product feed into truthful frontend action state."""
     target = None
     try:
@@ -72,6 +83,8 @@ def product_update_state(installed, lookup: ProductLookup):
     except ValueError:
         return ProductUpdateState(installed, target, "unknown-installed", "Installed product version is unknown")
     if _product_version(target) > current:
+        if same_product_release(pending, target):
+            return ProductUpdateState(installed, target, "pending", pending_message(target))
         return ProductUpdateState(installed, target, "available", f"Stable release {target} is available", True)
     return ProductUpdateState(installed, target, "current", "The installed product is current")
 

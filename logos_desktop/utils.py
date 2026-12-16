@@ -131,27 +131,38 @@ def file_exists(file_path: Optional[str | bytes | Path]) -> bool:
         return False
 
 
-# FIXME: Surely the appropriate JSON filename and key name depend on Product
-# Name and don't always include "Logos"?
 def get_current_logos_version(logos_appdata_dir: Optional[str]) -> Optional[str]:
-    if logos_appdata_dir is None:
+    if not logos_appdata_dir:
         return None
-    path = f"{logos_appdata_dir}/System/Logos.deps.json"
-    logos_version_number: Optional[str] = None
-    if Path(path).exists():
-        with open(path, 'r') as json_file:
-            json_data = json.load(json_file)
-        for key in json_data.get('libraries', dict()):
-            if key.startswith('Logos') and '/' in key:
-                logos_version_number = key.split('/')[1]
+    return _logos_version(Path(logos_appdata_dir) / "System/Logos.deps.json")
 
-        logging.debug(f"{logos_version_number=}")
-        if logos_version_number is not None:
-            return logos_version_number
-        else:
-            logging.debug("Couldn't determine installed Logos version.")
+
+def _logos_version(path):
+    try:
+        with path.open(encoding="utf-8-sig") as source:
+            data = json.load(source)
+    except FileNotFoundError:
+        return None
+    libraries = data.get("libraries") if isinstance(data, dict) else None
+    if not isinstance(libraries, dict):
+        return None
+    versions = [key.removeprefix("Logos/") for key in libraries if key.startswith("Logos/")]
+    if len(versions) != 1 or not versions[0] or "/" in versions[0]:
+        return None
+    return versions[0]
+
+
+def pending_logos_version(appdata):
+    if not appdata:
+        return None
+    path = Path(appdata) / "Pending/Logos.deps.json"
+    try:
+        if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
             return None
-    return None
+        return _logos_version(path)
+    except (OSError, ValueError, RecursionError):
+        # Promotion can replace the staged metadata while the controller refreshes.
+        return None
 
 
 def get_winebin_code_and_desc(app: App, binary) -> Tuple[str, str | None]:
@@ -622,9 +633,46 @@ def validate_product_update_document(conf, target, document):
         raise maintenance.MaintenanceError("An override conflicts with the latest stable Logos release")
 
 
+def apply_product_update(app, target, changes, validator):
+    """Install under the caller's admission and restore only our selection on failure."""
+    from . import config_store, installer
+
+    conf = app.conf
+    if network.same_product_release(pending_logos_version(conf._logos_appdata_dir), target):
+        raise maintenance.MaintenanceError(network.pending_message(target))
+    publication = conf._change(**changes) if changes else None
+    try:
+        validator(conf._raw._saved)
+        installer.install(app)
+    except BaseException:
+        if publication is not None:
+            fields = set(changes) | {config_store.ALIASES[field] for field in changes}
+            previous = {key: publication.previous[key] for key in fields if key in publication.previous}
+            published = {key: publication.document[key] for key in fields if key in publication.document}
+            try:
+                conflicts = conf.restore_changes(previous, published)
+                if conflicts:
+                    logging.warning("Product update rollback preserved later edits to fields: %s",
+                                    ", ".join(conflicts))
+            except Exception:
+                logging.exception("Cannot restore product selection after failed update")
+        raise
+
+    try:
+        active = conf.refresh_installed_faithlife_product_release()
+    except (OSError, ValueError, RecursionError):
+        active = None
+    if network.same_product_release(active, target):
+        return network.ProductUpdateState(active, target, "current", f"Logos updated to {target}")
+    if network.same_product_release(pending_logos_version(conf._logos_appdata_dir), target):
+        return network.ProductUpdateState(active, target, "pending", network.pending_message(target))
+    return network.ProductUpdateState(
+        active, target, "unverified", f"Installer finished. Could not verify Logos {target}. Check again after launch."
+    )
+
+
 @maintenance.changes_installation
 def update_faithlife_product(app: App):
-    from logos_desktop import installer  # local import to avoid circular dependency
     from . import config_store
     from functools import partial
 
@@ -642,8 +690,10 @@ def update_faithlife_product(app: App):
     validator(document)
     app.status(f"Updating {app.conf.faithlife_product} to {latest}…")
     with app.conf.validated_writes(validator):
-        app.conf.faithlife_product_release = latest
-        installer.install(app)
+        changes = {} if app.conf._raw.faithlife_product_release == latest else {"faithlife_product_release": latest}
+        result = apply_product_update(app, latest, changes, validator)
+    app.status(result.message)
+    return result
 
 
 # FIXME: consider moving this to control

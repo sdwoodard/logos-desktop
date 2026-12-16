@@ -212,8 +212,12 @@ class TestGeneralUtils(unittest.TestCase):
             system = Path(logos_dir) / 'System'
             system.mkdir()
             deps_json = system / 'Logos.deps.json'
-            deps_json.write_text(r'{"libraries": {"Logos/1.2.3.4": null}}')
+            deps_json.write_text(r'{"libraries": {"Logos/1.2.3.4": null, "Logos.Documents/9.0.0": {}}}')
             result = utils.get_current_logos_version(logos_dir)
+            deps_json.write_text(r'{"libraries":{"Logos/1.2.3.4": {}, "Logos/2.0.0.1": {}}}')
+            self.assertIsNone(utils.get_current_logos_version(logos_dir))
+            deps_json.write_text(r'{"libraries":{"LogosUpdater.Reference/9.0.0": {}}}')
+            self.assertIsNone(utils.get_current_logos_version(logos_dir))
         self.assertEqual(result, '1.2.3.4')
 
     def test_get_downloaded_file_path_found(self):

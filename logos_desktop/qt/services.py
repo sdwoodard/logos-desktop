@@ -10,7 +10,7 @@ import shutil
 import shlex
 import threading
 
-from logos_desktop import backup, backup_store, constants, control, installer, maintenance
+from logos_desktop import backup, backup_store, constants, control, maintenance
 from logos_desktop import desktop, doctor, network, processes, runtime_copies, runtime_runners, support
 from logos_desktop import config_store, releases, repair, runtime, updates, utils, wine
 from logos_desktop.setup_service import SetupService
@@ -216,7 +216,7 @@ class Services(SetupService):
         if not installed:
             return "Set up Logos to check for updates."
         lookup = conf._network.product_release("Logos", conf.faithlife_product_version, "stable", refresh=False)
-        state = network.product_update_state(conf.installed_faithlife_product_release, lookup)
+        state = conf.product_update_state(lookup)
         return f"Update available: {state.message}" if state.actionable else f"{state.status}: {state.message}"
 
     @staticmethod
@@ -321,7 +321,7 @@ class Services(SetupService):
                 lookup = app.conf._network.product_release("Logos", app.conf.faithlife_product_version,
                                                           "stable", force=True)
                 app.checkpoint()
-                state = network.product_update_state(app.conf.installed_faithlife_product_release, lookup)
+                state = app.conf.product_update_state(lookup)
                 return Result("succeeded", f"{state.status}: {state.message}")
 
             if name == "doctor":
@@ -445,27 +445,8 @@ class Services(SetupService):
                         raise maintenance.MaintenanceError(
                             "The target is not newer than the installed version. Check releases again")
                     changes = self._release_changes(app.conf, target)
-                    publication = app.conf._change(**changes)
-                    fields = set(changes) | {config_store.ALIASES[field] for field in changes}
-                    previous = {
-                        field: publication.previous[field] for field in fields if field in publication.previous
-                    }
-                    published = {
-                        field: publication.document[field] for field in fields if field in publication.document
-                    }
-                    try:
-                        self._validate_release_document(app.conf, target, app.conf._raw._saved)
-                        installer.install(app)
-                    except BaseException:
-                        try:
-                            conflicts = app.conf.restore_changes(previous, published)
-                            if conflicts:
-                                logging.warning("Product update rollback preserved later edits to fields: %s",
-                                                ", ".join(conflicts))
-                        except Exception:
-                            logging.exception("Cannot restore product selection after failed update")
-                        raise
-                return Result("succeeded", f"Logos updated to {target}")
+                    result = utils.apply_product_update(app, target, changes, validator)
+                return Result("unknown" if result.status == "unverified" else "succeeded", result.message)
 
             if name == "runtime_update":
                 return Result("unknown", "Open Wine runners and recovery to review a guarded change.")
