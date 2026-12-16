@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.1.1
+
+- Fix the Logos 56 installation failure by reading larger installer file catalogs in chunks.
+- Read the active Logos version from the application entry and compare build
+  numbers consistently when the release feed includes leading zeros.
+- Show when an update is staged and needs a launch to finish. Avoid offering
+  the same update again while it waits for activation.
+- Restore the previous release selection after a failed command-line update
+  and handle missing preference values during installation checks.
+- Check new stable Logos installers for download and format compatibility in
+  GitHub Actions.
+
 ## 1.1.0
 
 - Browse Wine versions, download several side by side and see which runner
