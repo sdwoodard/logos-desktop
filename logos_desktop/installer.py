@@ -311,6 +311,10 @@ def ensure_winetricks_executable(app: App):
     logging.debug(f"> {app.conf.winetricks_binary} is executable?: {os.access(app.conf.winetricks_binary, os.X_OK)}")
 
 
+def product_installer_url(product, major, release):
+    return f"https://downloads.logoscdn.com/LBS{major}/Installer/{release}/{product}-x64.msi"
+
+
 def ensure_product_installer_download(app: App):
     app.installer_step_count += 1
     ensure_winetricks_executable(app=app)
@@ -324,9 +328,7 @@ def ensure_product_installer_download(app: App):
     major = app.conf.faithlife_product_version
     overrides = app.conf._overrides
     name = getattr(overrides, "faithlife_installer_name", None) or f"{product}_v{release}-x64.msi"
-    url = getattr(overrides, "faithlife_installer_download_url", None) or (
-        f"https://downloads.logoscdn.com/LBS{major}/Installer/{release}/{product}-x64.msi"
-    )
+    url = getattr(overrides, "faithlife_installer_download_url", None) or product_installer_url(product, major, release)
     accepted = network.logos_reuse_download(
         url,
         name,

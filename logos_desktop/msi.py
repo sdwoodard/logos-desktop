@@ -22,7 +22,7 @@ DIRECTORY_LIMIT = 4096
 DIRECTORY_DEPTH_LIMIT = 64
 DIRECTORY_WORK_LIMIT = 16384
 CABINET_LIMIT = 2 * 1024 * 1024 * 1024
-CATALOG_LIMIT = 4 * 1024 * 1024
+CAB_FILE_RECORD_LIMIT = 16 + 255 + 1
 COMPRESSED_LIMIT = 128 * 1024 * 1024
 OUTPUT_LIMIT = 256 * 1024 * 1024
 BLOCK_LIMIT = 8192
@@ -622,8 +622,29 @@ def checksum(data):
     return value ^ int.from_bytes(data[end:], "big")
 
 
+def _cab_files(reader, start, data_start, count):
+    """Read only declared file records, retaining at most one partial record between windows."""
+    limit = min(data_start, start + count * CAB_FILE_RECORD_LIMIT)
+    window = b""
+    cursor = 0
+    for _ in range(count):
+        reader.checkpoint()
+        if len(window) - cursor < CAB_FILE_RECORD_LIMIT and start < limit:
+            length = min(HEADER_LIMIT, limit - start)
+            window = window[cursor:] + reader.read(start, length)
+            start += length
+            cursor = 0
+        require(cursor + 16 < len(window), "Truncated CAB file record")
+        length, offset, folder, _, _, attributes = struct.unpack_from("<II4H", window, cursor)
+        end = window.find(b"\0", cursor + 16, cursor + CAB_FILE_RECORD_LIMIT)
+        require(end >= 0, "Invalid CAB member name")
+        name = window[cursor + 16:end].decode("utf-8" if attributes & 0x80 else "ascii")
+        cursor = end + 1
+        yield name, length, offset, folder
+
+
 def cabinet_header(reader, file):
-    header = bytearray(reader.read(0, min(reader.size, 36)))
+    header = reader.read(0, min(reader.size, 36))
     require(len(header) >= 36 and header[:4] == b"MSCF", "Invalid embedded CAB header")
     require(all(struct.unpack_from("<I", header, offset)[0] == 0 for offset in (4, 12, 20)),
             "Invalid CAB reserved header fields")
@@ -634,31 +655,17 @@ def cabinet_header(reader, file):
     folder_end = 36 + folder_count * 8
     require(folder_count > 0 and folder_end <= file_offset < size, "Invalid CAB folder catalog")
 
-    def extend_to(end):
-        require(end <= CATALOG_LIMIT, "CAB catalog exceeds inspection budget")
-        while len(header) < end:
-            reader.checkpoint()
-            header.extend(reader.read(len(header), min(HEADER_LIMIT, end - len(header))))
-
-    extend_to(folder_end)
-    folders = [struct.unpack_from("<IHH", header, 36 + 8 * number) for number in range(folder_count)]
-    # File records can span several read windows. Never scan into compressed data.
+    folders = []
+    for position in range(36, folder_end, HEADER_LIMIT):
+        reader.checkpoint()
+        block = reader.read(position, min(HEADER_LIMIT, folder_end - position))
+        folders.extend(struct.iter_unpack("<IHH", block))
     data_start = min(position for position, _, _ in folders)
     require(file_offset < data_start < size, "Invalid CAB file catalog extent")
-    extend_to(data_start)
-    cursor = file_offset
     selected = []
     names = set()
     ranges = {}
-    for _ in range(file_count):
-        reader.checkpoint()
-        require(cursor + 16 < len(header), "Truncated CAB file record")
-        length, offset, folder, _, _, attributes = struct.unpack_from("<II4H", header, cursor)
-        cursor += 16
-        end = header.find(b"\0", cursor, cursor + 256)
-        require(end >= cursor, "Invalid CAB member name")
-        name = header[cursor:end].decode("utf-8" if attributes & 0x80 else "ascii")
-        cursor = end + 1
+    for name, length, offset, folder in _cab_files(reader, file_offset, data_start, file_count):
         require(name and name not in names and "/" not in name and "\\" not in name
                 and ":" not in name and name not in (".", ".."), "Unsafe or duplicate CAB member")
         names.add(name)
@@ -676,7 +683,7 @@ def cabinet_header(reader, file):
         require(all(previous[1] <= current[0] for previous, current in zip(ordered, ordered[1:])),
                 "Partially overlapping CAB members")
     for start, blocks, compression in folders:
-        require(cursor <= start < size and blocks > 0, "Invalid CAB folder extent")
+        require(start < size and blocks > 0, "Invalid CAB folder extent")
         require(compression == 1, "Unsupported CAB compression, expected MSZIP")
     folder, offset, length = selected[0]
     start, blocks, compression = folders[folder]

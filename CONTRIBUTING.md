@@ -69,6 +69,23 @@ Build with `.venv/bin/python -m build` after installing `build` in that
 environment. Install the wheel in a fresh environment outside the checkout
 and verify its entry points, resources and documentation links.
 
+## Live installer compatibility
+
+Run `python -m scripts.check_logos_installer` from the checkout with the
+development environment active. This downloads the latest stable Logos MSI
+into temporary storage, checks its identity and format, and removes it without
+running Wine. Use `--resolve` to check just the feed or `--release 56.0.0.0242`
+to reproduce a particular build.
+
+The **Stable Logos installer compatibility** workflow checks the feed daily on
+the default branch. It downloads a new release on detection and repeats the
+check when the commit or UTC week changes. Only the successful result is
+cached. A manual run always downloads the installer. Enable GitHub Actions
+failure notifications to receive alerts. Check the failed step for feed or
+transport errors before investigating parser compatibility. A passing check
+covers download and validation. Test installation and launch separately in a
+disposable prefix.
+
 ## Changes and review
 
 Keep useful regression tests around data safety, downloads, updates, configuration

@@ -761,9 +761,6 @@ class TestArtifacts(unittest.TestCase):
 
             reader = SimpleNamespace(size=len(cabinet), read=read, checkpoint=Mock())
             msi_format.attest_cabinet(reader, primary)
-            with patch.object(msi_format, "CATALOG_LIMIT", 65536):
-                with self.assertRaisesRegex(ValueError, "inspection budget"):
-                    msi_format.cabinet_header(reader, primary)
             with patch.object(reader, "checkpoint", side_effect=[None, None, UserExitedFromAsk()]):
                 with self.assertRaises(UserExitedFromAsk):
                     msi_format.cabinet_header(reader, primary)
@@ -776,6 +773,30 @@ class TestArtifacts(unittest.TestCase):
 
         with self.assertRaisesRegex(artifacts.ArtifactError, "Invalid CAB member name"):
             self.validate_product(self.product_path(cabinet=mszip_cabinet(member="x" * 256)))
+
+    def test_maximum_cab_file_count_streams_across_many_windows_and_skips_padding(self):
+        # Generate only the requested slice of a virtual catalog with 65,535 distinct keys.
+        count = 65535
+        record_size = 272
+        extent = count * record_size
+        reads = []
+
+        def read(position, size):
+            self.assertLessEqual(size, 65536)
+            self.assertLessEqual(position + size, extent)
+            reads.append(size)
+            first, skip = divmod(position, record_size)
+            end = (position + size + record_size - 1) // record_size
+            records = b"".join(struct.pack("<II4H", 1, i, 0, 0, 0, 0) + f"{i:0255}".encode() + b"\0"
+                               for i in range(first, end))
+            return records[skip:skip + size]
+
+        reader = SimpleNamespace(read=read, checkpoint=lambda: None)
+        files = msi_format._cab_files(reader, 0, 2**30, count)
+        for index in range(count):
+            self.assertEqual(next(files), (f"{index:0255}", 1, index, 0))
+        self.assertIsNone(next(files, None))
+        self.assertEqual(sum(reads), extent)
 
     def test_cabinet_is_never_eagerly_opened_by_olefile(self):
         path = self.product_path()
@@ -913,6 +934,31 @@ class TestArtifacts(unittest.TestCase):
             path.write_bytes(content)
             with self.subTest(offset=offset), self.assertRaisesRegex(artifacts.ArtifactError, "MiniFAT|mini stream"):
                 self.validate_product(path)
+
+    def test_live_check_uses_newest_feed_release_and_rejects_a_different_msi(self):
+        from scripts import check_logos_installer as check
+
+        feed = b"""<feed xmlns="http://services.logos.com/update/v1/">
+            <version>9.0.0.1</version><version>54.3.0.0005</version><version>54.2.0.99</version>
+        </feed>"""
+        with patch.object(network, "_net_get", return_value=feed):
+            release = check.latest_release()
+        self.assertEqual(release, "54.3.0.0005")
+        with patch.object(network, "_net_get", return_value=b"<feed/>"):
+            with self.assertRaises(artifacts.ArtifactError):
+                check.latest_release()
+        content = product_msi()
+        downloads = self.root / "downloads"
+        downloads.mkdir()
+        with (patch.object(artifacts, "head_metadata", return_value=(None, None)),
+              patch.object(artifacts.requests, "get", side_effect=[response(content), response(content)]) as get,
+              patch.object(tempfile, "tempdir", str(downloads))):
+            self.assertIn(hashlib.sha256(content).hexdigest(), check.check(release))
+            self.assertEqual(get.call_args.args[0],
+                             "https://downloads.logoscdn.com/LBS10/Installer/54.3.0.0005/Logos-x64.msi")
+            with self.assertRaisesRegex(artifacts.ArtifactError, "version mismatch"):
+                check.check("54.3.0.0006")
+            self.assertEqual(list(downloads.iterdir()), [])
 
     def test_product_expectation_survives_download_publication_and_recheck(self):
         content = product_msi()
